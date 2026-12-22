@@ -293,6 +293,7 @@ const USES: [string, RegExp][] = [
   ["your model", /\bllamachat\s*\.\s*ask\b/],
   ["the camera or microphone", /\bgetUserMedia\b/],
   ["notifications", /\bllamachat\s*\.\s*(?:notify|reminders)\b|\bnew\s+Notification\b/],
+  ["pinging addresses", /\bllamachat\s*\.\s*ping\b/],
   ["running by itself on a schedule", /\bllamachat\s*\.\s*(?:wake|onWake)\b/],
 ];
 const TOOLS: Record<string, string> = {
@@ -301,6 +302,7 @@ const TOOLS: Record<string, string> = {
   read_contacts: "your contacts",
   read_notifications: "your phone's notifications",
   get_location: "your location",
+  ping: "pinging addresses",
 };
 
 /** The code with the app's object under its own name: pages often keep it in a variable (const LC = window.llamachat). */
