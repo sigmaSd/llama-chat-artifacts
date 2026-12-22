@@ -1,0 +1,455 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Card Vault</title>
+<link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:#0d0f14;color:#e9ecf3;font-family:system-ui,-apple-system,Roboto,sans-serif}
+body{padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+.wrap{max-width:520px;margin:0 auto;padding:16px 16px 90px}
+header{display:flex;align-items:center;gap:10px;margin:4px 0 18px}
+header h1{font-size:22px;margin:0;flex:1}
+.iconbtn{width:42px;height:42px;border-radius:12px;background:#1a1e28;font-size:20px;display:grid;place-items:center}
+.primary{width:100%;padding:15px;border-radius:14px;background:#4f7cff;color:#fff;font-weight:600;font-size:16px;margin-top:10px}
+.primary:disabled{opacity:.4}
+.ghost{width:100%;padding:14px;border-radius:14px;background:#1a1e28;font-weight:500;margin-top:10px}
+.danger{background:#3a1b20;color:#ff8a93}
+/* card */
+.card{position:relative;width:100%;aspect-ratio:1.586;border-radius:18px;padding:5.5% 6%;color:var(--fg);
+ background:radial-gradient(120% 140% at 0% 0%,rgba(255,255,255,.18),transparent 55%),linear-gradient(135deg,var(--bg),var(--bg2));
+ box-shadow:0 10px 28px rgba(0,0,0,.45),inset 0 0 0 1px rgba(255,255,255,.08);display:flex;flex-direction:column;overflow:hidden;cursor:pointer}
+.c-top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.c-bank{font-weight:700;font-size:clamp(14px,4.6vw,20px);letter-spacing:.3px}
+.c-type{font-size:11px;text-transform:uppercase;letter-spacing:1.5px;opacity:.8;padding-top:4px}
+.chip{width:13%;aspect-ratio:1.3;border-radius:6px;margin-top:7%;background:linear-gradient(135deg,#e9cf86,#b8913c);box-shadow:inset 0 0 0 1px rgba(0,0,0,.25)}
+.c-num{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:clamp(16px,5.6vw,25px);letter-spacing:1.5px;margin-top:auto;white-space:nowrap;text-shadow:0 1px 2px rgba(0,0,0,.25)}
+.c-bot{display:flex;align-items:flex-end;gap:14px;margin-top:5%}
+.c-bot small{display:block;font-size:9px;text-transform:uppercase;letter-spacing:1.2px;opacity:.7}
+.c-name{flex:1;font-size:clamp(12px,3.6vw,15px);text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.c-exp{font-size:clamp(12px,3.6vw,15px);font-family:ui-monospace,Menlo,monospace}
+.net.visa{font-style:italic;font-weight:900;font-size:clamp(18px,6vw,26px);letter-spacing:-.5px}
+.net.mc{display:flex}.net.mc i{width:26px;height:26px;border-radius:50%;background:#eb001b;display:block}
+.net.mc i+i{background:#f79e1b;margin-left:-11px;opacity:.92}
+.net.txt{font-weight:800;font-size:13px;letter-spacing:1px}
+.stack .card:not(:first-child){margin-top:-44%}
+.stack .card{transition:transform .15s}.stack .card:active{transform:translateY(-6px)}
+.empty{text-align:center;color:#8a93a6;padding:50px 10px}
+.empty div{font-size:54px;margin-bottom:10px}
+/* rows */
+.rows{margin-top:20px;background:#151924;border-radius:16px;overflow:hidden}
+.row{display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid #20263400}
+.row+.row{border-top:1px solid #222838}
+.row .lv{flex:1;min-width:0;cursor:pointer}
+.row label{display:block;font-size:12px;color:#8a93a6;margin-bottom:2px}
+.row .v{font-size:16px;word-break:break-all}
+.row .mono{font-family:ui-monospace,Menlo,Consolas,monospace;letter-spacing:.5px}
+.row .b{width:38px;height:38px;border-radius:10px;background:#1f2533;display:grid;place-items:center;font-size:17px;flex:none}
+.photos{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:20px}
+.photos img{width:100%;border-radius:12px;display:block}
+.photos span{font-size:12px;color:#8a93a6}
+.btns{display:flex;gap:10px}.btns>*{flex:1}
+/* add */
+.shots{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.shot{aspect-ratio:1.586;border-radius:14px;border:2px dashed #34405a;display:grid;place-items:center;text-align:center;color:#8a93a6;overflow:hidden;cursor:pointer;background:#141824;position:relative}
+.shot img{width:100%;height:100%;object-fit:cover}
+.shot b{display:block;font-size:30px}
+.shot .tag{position:absolute;left:6px;bottom:6px;background:rgba(0,0,0,.6);color:#fff;font-size:11px;padding:2px 7px;border-radius:8px}
+.hint{color:#8a93a6;font-size:14px;line-height:1.45}
+.model{display:flex;align-items:center;gap:8px;margin:14px 0 4px;padding:10px 12px;border-radius:12px;background:#151924;font-size:14px;color:#b9c2d6}
+.model .dot{width:9px;height:9px;border-radius:50%;background:#5a6275;flex:none}
+.model.ok .dot{background:#3ddc84;box-shadow:0 0 6px #3ddc84}
+.model.no{background:#2c171b;color:#ffb3b9}.model.no .dot{background:#ff6b78}
+.model b{color:#fff;font-weight:600}
+.modelfoot{text-align:center;color:#6c7488;font-size:12px;margin-top:22px}
+.status{margin-top:14px;padding:14px;border-radius:12px;background:#151924;line-height:1.45;font-size:14px}
+.status.err{background:#2c171b;color:#ffb3b9}
+.spin{display:inline-block;width:16px;height:16px;border:2px solid #4f7cff55;border-top-color:#4f7cff;border-radius:50%;animation:s 0.8s linear infinite;vertical-align:-3px;margin-right:8px}
+@keyframes s{to{transform:rotate(360deg)}}
+/* form */
+.form{margin-top:18px}
+.f{margin-bottom:12px}
+.f label{display:block;font-size:13px;color:#8a93a6;margin-bottom:5px}
+.f input,.f textarea{width:100%;padding:12px;border-radius:12px;border:1px solid #2a3142;background:#141824;color:#e9ecf3;font:inherit;font-size:16px}
+.f textarea{min-height:70px;resize:vertical}
+.f input:focus,.f textarea:focus{outline:none;border-color:#4f7cff}
+.colors{display:flex;gap:10px;align-items:center}
+.colors input[type=color]{width:56px;height:44px;padding:2px;border-radius:10px}
+.warn{color:#ffcf6b;font-size:13px;margin-top:5px}
+/* lock */
+#lock{position:fixed;inset:0;display:grid;place-items:center;background:#0d0f14;z-index:5;text-align:center;padding:30px}
+#lock .ic{font-size:64px}
+#lock h1{margin:10px 0 6px}
+#lock p{color:#8a93a6;margin:0 0 20px}
+#lock .primary{max-width:280px}
+#toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(30px);opacity:0;background:#2a3142;color:#fff;padding:11px 18px;border-radius:22px;font-size:14px;transition:.25s;z-index:20;pointer-events:none;white-space:nowrap}
+#toast.on{opacity:1;transform:translateX(-50%)}
+#viewer{position:fixed;inset:0;background:rgba(0,0,0,.92);display:none;place-items:center;z-index:15;padding:14px}
+#viewer img{max-width:100%;max-height:100%;border-radius:10px}
+</style>
+</head>
+<body>
+<div id="lock">
+  <div>
+    <div class="ic">🔒</div>
+    <h1>Card Vault</h1>
+    <p id="lockmsg">Unlock with your fingerprint</p>
+    <button class="primary" id="unlockBtn">Unlock</button>
+  </div>
+</div>
+<div id="app" class="wrap"></div>
+<input type="file" id="file" accept="image/*" capture="environment" hidden>
+<div id="viewer"><img alt=""></div>
+<div id="toast"></div>
+
+<script>
+const KEY = 'cardvault.cards.v1';
+const $ = s => document.querySelector(s);
+const EYE = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#cfd6e4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+const EYE_OFF = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#cfd6e4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.6 5.1A10.4 10.4 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-2.6 3.5M6.6 6.6C3.7 8.4 2 12 2 12s3.6 7 10 7a9.7 9.7 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/><line x1="2" y1="2" x2="22" y2="22"/></svg>';
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LC = typeof llamachat !== 'undefined' ? llamachat : null;
+
+let cards = load();
+let unlocked = false, picking = false, busy = false;
+let view = {name: 'list'};
+let draft = null;          // card being added / edited
+let reveal = {};           // which secret fields are shown in detail
+let pickSide = 'front';
+let localModel;            // undefined: not checked yet, null: none, else {name, id, local}
+
+/* ---------- local model name ---------- */
+async function loadModel(){
+  try { localModel = LC && LC.model ? await LC.model({local: true}) : null; }
+  catch(e) { localModel = null; }
+  if (localModel && !localModel.name) localModel = null;
+  const el = $('#modelinfo'); if (el) el.outerHTML = modelHTML();
+  const f = $('#modelfoot'); if (f) f.outerHTML = modelFoot();
+}
+function modelHTML(){
+  if (localModel === undefined) return `<div class="model" id="modelinfo"><span class="dot"></span>Looking for your local AI…</div>`;
+  if (!localModel) return `<div class="model no" id="modelinfo"><span class="dot"></span>No local AI found: start the model on your computer, or enter the details by hand.</div>`;
+  return `<div class="model ok" id="modelinfo"><span class="dot"></span><span>Local AI: <b>${esc(localModel.name)}</b></span></div>`;
+}
+function modelFoot(){
+  return `<div class="modelfoot" id="modelfoot">${localModel ? '🖥️ Local AI: ' + esc(localModel.name) : localModel === null ? '🖥️ No local AI connected' : ''}</div>`;
+}
+
+function load(){ try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch(e){ return []; } }
+function persist(){
+  try { localStorage.setItem(KEY, JSON.stringify(cards)); return true; }
+  catch(e){ toast('Storage full – could not save'); return false; }
+}
+
+/* ---------- lock ---------- */
+async function unlock(){
+  if (busy) return; busy = true;
+  $('#lockmsg').textContent = 'Unlock with your fingerprint';
+  try {
+    const ok = LC && LC.unlock ? await LC.unlock('Unlock Card Vault') : true;
+    if (ok) { unlocked = true; $('#lock').style.display = 'none'; render(); loadModel(); }
+    else $('#lockmsg').textContent = 'Locked. Tap Unlock to try again.';
+  } catch(e) {
+    $('#lockmsg').textContent = 'Could not unlock: ' + (e.message || e);
+  }
+  busy = false;
+}
+function lockNow(){
+  unlocked = false; reveal = {};
+  $('#app').innerHTML = '';
+  $('#viewer').style.display = 'none';
+  $('#lock').style.display = 'grid';
+  $('#lockmsg').textContent = 'Locked';
+}
+$('#unlockBtn').onclick = unlock;
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { if (!picking) lockNow(); }
+  else if (picking) { picking = false; }
+  else if (!unlocked) unlock();
+});
+
+/* ---------- helpers ---------- */
+function toast(t){ const el = $('#toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('on'), 1800); }
+const digits = s => String(s || '').replace(/\D/g, '');
+function fmtNum(n){ n = digits(n); if (/^3[47]/.test(n) && n.length === 15) return n.replace(/^(\d{4})(\d{6})(\d{5})$/, '$1 $2 $3'); return n.replace(/(\d{4})(?=\d)/g, '$1 '); }
+function maskNum(n){ n = digits(n); return n ? '•••• •••• •••• ' + n.slice(-4) : '•••• •••• •••• ••••'; }
+function luhn(n){ n = digits(n); if (n.length < 12) return false; let s = 0, alt = false; for (let i = n.length - 1; i >= 0; i--) { let d = +n[i]; if (alt) { d *= 2; if (d > 9) d -= 9; } s += d; alt = !alt; } return s % 10 === 0; }
+const hexOk = h => /^#[0-9a-f]{6}$/i.test(h || '');
+function rgb(h){ const n = parseInt(h.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; }
+function lum(h){ const [r,g,b] = rgb(h); return (0.299*r + 0.587*g + 0.114*b) / 255; }
+function shade(h, f){ const t = f < 0 ? 0 : 255, p = Math.abs(f); return '#' + rgb(h).map(v => Math.round((t - v) * p + v).toString(16).padStart(2, '0')).join(''); }
+function guessNetwork(n){ n = digits(n); if (/^4/.test(n)) return 'Visa'; if (/^(5[1-5]|2[2-7])/.test(n)) return 'Mastercard'; if (/^3[47]/.test(n)) return 'Amex'; if (/^62/.test(n)) return 'UnionPay'; if (/^6/.test(n)) return 'Discover'; return ''; }
+function netHTML(n){ n = (n || '').toLowerCase();
+  if (n.includes('master')) return '<div class="net mc"><i></i><i></i></div>';
+  if (n.includes('visa')) return '<div class="net visa">VISA</div>';
+  return n ? `<div class="net txt">${esc(n.toUpperCase())}</div>` : ''; }
+
+function cardHTML(c, showNum){
+  const bg = hexOk(c.color) ? c.color : (hexOk(c.autoColor) ? c.autoColor : '#2b3a55');
+  const fg = lum(bg) > 0.62 ? '#15171c' : '#ffffff';
+  return `<div class="card" data-act="open" data-id="${esc(c.id || '')}" style="--bg:${bg};--bg2:${shade(bg, -0.4)};--fg:${fg}">
+    <div class="c-top"><span class="c-bank">${esc(c.bank || 'Bank card')}</span><span class="c-type">${esc(c.type || '')}</span></div>
+    <div class="chip"></div>
+    <div class="c-num">${showNum ? esc(fmtNum(c.number)) : maskNum(c.number)}</div>
+    <div class="c-bot"><div class="c-name"><small>Card holder</small>${esc(c.name || '—')}</div>
+      <div class="c-exp"><small>Expires</small>${esc(c.expiry || '--/--')}</div>${netHTML(c.network || guessNetwork(c.number))}</div>
+  </div>`;
+}
+
+function imgToDataURL(src, max, q){
+  return new Promise((res, rej) => {
+    const img = new Image();
+    img.onload = () => {
+      const s = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+      const c = document.createElement('canvas');
+      c.width = Math.round(img.naturalWidth * s); c.height = Math.round(img.naturalHeight * s);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      res(c.toDataURL('image/jpeg', q));
+    };
+    img.onerror = () => rej(new Error('Could not open the photo'));
+    img.src = src;
+  });
+}
+function avgColor(src){
+  return new Promise(res => {
+    const img = new Image();
+    img.onload = () => {
+      const c = document.createElement('canvas'); c.width = 40; c.height = 25;
+      const x = c.getContext('2d');
+      x.drawImage(img, img.width*.2, img.height*.25, img.width*.6, img.height*.5, 0, 0, 40, 25);
+      const d = x.getImageData(0, 0, 40, 25).data; let r = 0, g = 0, b = 0, n = 0;
+      for (let i = 0; i < d.length; i += 4) { r += d[i]; g += d[i+1]; b += d[i+2]; n++; }
+      res('#' + [r, g, b].map(v => Math.round(v / n).toString(16).padStart(2, '0')).join(''));
+    };
+    img.onerror = () => res('');
+    img.src = src;
+  });
+}
+
+async function copy(text, label){
+  if (!text) return;
+  try { await navigator.clipboard.writeText(text); toast(label + ' copied'); return; } catch(e) {}
+  try { await LC.tool('copy_text', {text}); toast(label + ' copied'); } catch(e) { toast('Could not copy'); }
+}
+async function callNum(n){
+  try { await LC.tool('call', {to: n}); } catch(e) { location.href = 'tel:' + n.replace(/[^\d+]/g, ''); }
+}
+async function openWeb(u){
+  if (!/^https?:\/\//i.test(u)) u = 'https://' + u;
+  try { await LC.tool('open_url', {url: u}); } catch(e) { window.open(u, '_blank'); }
+}
+
+/* ---------- views ---------- */
+function go(v){ view = v; reveal = {}; render(); window.scrollTo(0, 0); }
+function render(){
+  if (!unlocked) { $('#app').innerHTML = ''; return; }
+  ({list: renderList, add: renderAdd, edit: renderEdit, detail: renderDetail})[view.name]();
+}
+
+function renderList(){
+  $('#app').innerHTML = `
+    <header><h1>My cards</h1>
+      <button class="iconbtn" data-act="lock" title="Lock">🔒</button>
+      <button class="iconbtn" data-act="add" title="Add card">＋</button></header>
+    ${cards.length ? `<div class="stack">${cards.map(c => cardHTML(c, false)).join('')}</div>
+      <p class="hint" style="text-align:center;margin-top:18px">Tap a card to see its details.</p>`
+    : `<div class="empty"><div>💳</div>No cards yet.<br>Photograph the front and back of a card to add it.</div>`}
+    <button class="primary" data-act="add">＋ Add a card</button>
+    ${modelFoot()}`;
+}
+
+function renderAdd(){
+  const d = draft;
+  const shot = side => `<div class="shot" data-act="pick" data-side="${side}">
+      ${d[side + 'Full'] ? `<img src="${d[side + 'Full']}"><span class="tag">${side === 'front' ? 'Front' : 'Back'} · tap to retake</span>`
+        : `<div><b>📷</b>${side === 'front' ? 'Front' : 'Back'}${side === 'back' ? '<br><small>(for CVV &amp; phone)</small>' : ''}</div>`}
+    </div>`;
+  $('#app').innerHTML = `
+    <header><button class="iconbtn" data-act="cancel">‹</button><h1>New card</h1></header>
+    <div class="shots">${shot('front')}${shot('back')}</div>
+    ${modelHTML()}
+    <p class="hint">Lay the card flat on a dark surface, fill the frame and avoid glare. The photos are read by the AI on your own computer only.</p>
+    <button class="primary" data-act="read" ${d.frontFull ? '' : 'disabled'}>✨ Read card with local AI</button>
+    <button class="ghost" data-act="manual">Enter the details by hand</button>
+    <div id="status"></div>`;
+}
+
+const FIELDS = [
+  ['bank', 'Bank'], ['name', 'Card holder'], ['number', 'Card number', 'numeric'],
+  ['expiry', 'Expiry (MM/YY)'], ['cvv', 'CVV / security code', 'numeric'],
+  ['network', 'Network (Visa, Mastercard, CIB…)'], ['type', 'Type (debit, credit…)'],
+  ['phone', 'Customer service phone(s), separated by commas'], ['website', 'Website'],
+  ['iban', 'IBAN / RIB'], ['account', 'Account number'], ['notes', 'Other / notes', 'area']
+];
+
+function renderEdit(){
+  const d = draft;
+  const color = hexOk(d.color) ? d.color : (hexOk(d.autoColor) ? d.autoColor : '#2b3a55');
+  $('#app').innerHTML = `
+    <header><button class="iconbtn" data-act="cancel">‹</button><h1>${view.id ? 'Edit card' : 'Check the details'}</h1></header>
+    <div id="preview">${cardHTML(d, true)}</div>
+    ${view.id ? '' : `<p class="hint">${draft.readBy ? 'Read by <b>' + esc(draft.readBy) + '</b>. ' : ''}The AI can misread: check every number against the card before saving.</p>`}
+    <div class="form">
+      ${FIELDS.map(([k, l, t]) => `<div class="f"><label for="f_${k}">${l}</label>
+        ${t === 'area' ? `<textarea id="f_${k}" data-k="${k}">${esc(d[k])}</textarea>`
+          : `<input id="f_${k}" data-k="${k}" value="${esc(k === 'number' ? fmtNum(d[k]) : d[k])}" ${t === 'numeric' ? 'inputmode="numeric"' : ''} autocomplete="off">`}
+        ${k === 'number' ? `<div class="warn" id="luhn"></div>` : ''}</div>`).join('')}
+      <div class="f"><label>Card color</label><div class="colors">
+        <input type="color" id="f_color" value="${color}">
+        ${hexOk(d.autoColor) ? `<button class="ghost" style="margin:0;width:auto;padding:11px 14px" data-act="photocolor">Use photo color</button>` : ''}
+      </div></div>
+    </div>
+    <button class="primary" data-act="save">Save card</button>`;
+  checkLuhn();
+}
+function checkLuhn(){
+  const el = $('#luhn'); if (!el) return;
+  const n = digits(draft.number);
+  el.textContent = n && !luhn(n) ? '⚠️ This number doesn\'t pass the card checksum – a digit is probably misread.' : '';
+}
+
+function renderDetail(){
+  const c = cards.find(x => x.id === view.id);
+  if (!c) return go({name: 'list'});
+  const r = (label, val, opts = {}) => {
+    if (!val) return '';
+    const shown = opts.secret && !reveal[opts.secret] ? opts.masked : val;
+    return `<div class="row">
+      <div class="lv" data-act="copy" data-v="${esc(opts.copy || val)}" data-l="${esc(label)}">
+        <label>${esc(label)}</label><div class="v ${opts.mono ? 'mono' : ''}">${esc(shown)}</div></div>
+      ${opts.secret ? `<button class="b" data-act="reveal" data-k="${opts.secret}">${reveal[opts.secret] ? EYE_OFF : EYE}</button>` : ''}
+      ${opts.call ? `<button class="b" data-act="call" data-v="${esc(val)}">📞</button>` : ''}
+      ${opts.web ? `<button class="b" data-act="web" data-v="${esc(val)}">🌐</button>` : ''}
+      <button class="b" data-act="copy" data-v="${esc(opts.copy || val)}" data-l="${esc(label)}">📋</button>
+    </div>`;
+  };
+  const phones = String(c.phone || '').split(/[,;\n]/).map(s => s.trim()).filter(Boolean);
+  $('#app').innerHTML = `
+    <header><button class="iconbtn" data-act="back">‹</button><h1>${esc(c.bank || 'Card')}</h1>
+      <button class="iconbtn" data-act="edit">✏️</button></header>
+    ${cardHTML(c, !!reveal.number)}
+    <div class="rows">
+      ${r('Card number', fmtNum(c.number), {mono: 1, copy: digits(c.number), secret: 'number', masked: maskNum(c.number)})}
+      ${r('Card holder', c.name)}
+      ${r('Expiry', c.expiry, {mono: 1})}
+      ${r('CVV', c.cvv, {mono: 1, secret: 'cvv', masked: '•'.repeat(String(c.cvv).length || 3)})}
+      ${r('Bank', c.bank)}
+      ${r('Network', [c.network || guessNetwork(c.number), c.type].filter(Boolean).join(' · '))}
+      ${phones.map((p, i) => r(phones.length > 1 ? 'Customer service ' + (i + 1) : 'Customer service', p, {call: 1, mono: 1})).join('')}
+      ${r('Website', c.website, {web: 1})}
+      ${r('IBAN / RIB', c.iban, {mono: 1, copy: String(c.iban).replace(/\s/g, '')})}
+      ${r('Account number', c.account, {mono: 1})}
+      ${r('Notes', c.notes)}
+    </div>
+    <p class="hint" style="text-align:center">Tap any line to copy it.</p>
+    ${c.front || c.back ? `<div class="photos">
+      ${c.front ? `<div><img src="${c.front}" data-act="view"><span>Front</span></div>` : '<div></div>'}
+      ${c.back ? `<div><img src="${c.back}" data-act="view"><span>Back</span></div>` : ''}</div>` : ''}
+    ${c.readBy ? `<div class="modelfoot">✨ Read by ${esc(c.readBy)} (local AI)</div>` : ''}
+    <div class="btns" style="margin-top:18px">
+      <button class="ghost" data-act="edit">Edit</button>
+      <button class="ghost danger" data-act="del">Delete</button>
+    </div>`;
+}
+
+/* ---------- AI ---------- */
+const SYSTEM = 'You read photos of bank payment cards and answer with one JSON object only, no other text.';
+function promptFor(two){
+  return `${two ? 'Image 1 is the FRONT of a bank card, image 2 is its BACK.' : 'The image is the FRONT of a bank card.'}
+Read every printed or embossed detail carefully and answer ONLY with this JSON (use "" for anything not visible, never invent digits):
+{"bank":"issuing bank name","network":"Visa, Mastercard, Amex, CIB, Maestro, UnionPay…","type":"debit, credit or prepaid","name":"card holder name exactly as printed","number":"full card number, digits only","expiry":"MM/YY","cvv":"3 or 4 digit security code printed on the back near the signature strip","phone":"customer service phone numbers, comma separated","website":"","iban":"IBAN or RIB if printed","account":"account number if printed","color":"#rrggbb main background color of the front","notes":"other useful printed info, short"}`;
+}
+function parseJSON(t){
+  t = String(t).replace(/```(json)?/gi, '');
+  const a = t.indexOf('{'), b = t.lastIndexOf('}');
+  if (a < 0 || b < a) throw new Error('the AI did not answer with card details');
+  return JSON.parse(t.slice(a, b + 1));
+}
+async function readCard(){
+  const st = $('#status'), imgs = [draft.frontFull, draft.backFull].filter(Boolean);
+  st.className = 'status'; st.innerHTML = `<span class="spin"></span>Reading the card with ${localModel ? '<b>' + esc(localModel.name) + '</b>' : 'your local AI'}… this can take a minute.`;
+  document.querySelectorAll('[data-act=read],[data-act=manual]').forEach(b => b.disabled = true);
+  try {
+    if (!LC || !LC.ask) throw new Error('the AI is not available here');
+    const ans = await LC.ask(promptFor(imgs.length === 2), {system: SYSTEM, images: imgs, local: true});
+    const j = parseJSON(ans);
+    for (const [k] of FIELDS) if (j[k] != null && j[k] !== '') draft[k] = String(j[k]).trim();
+    draft.number = digits(draft.number);
+    if (hexOk(j.color)) draft.color = j.color;
+    if (!draft.network) draft.network = guessNetwork(draft.number);
+    if (localModel) draft.readBy = localModel.name;
+    view = {name: 'edit'}; render(); window.scrollTo(0, 0);
+  } catch(e) {
+    if (!$('#status')) return;
+    st.className = 'status err';
+    st.innerHTML = `Couldn't read the card: ${esc(e.message || e)}.<br><br>Make sure the model on your computer is running and can see images, then try again, or enter the details by hand.`;
+    document.querySelectorAll('[data-act=read],[data-act=manual]').forEach(b => b.disabled = false);
+  }
+}
+
+/* ---------- events ---------- */
+$('#file').addEventListener('change', async e => {
+  picking = false;
+  const f = e.target.files[0]; e.target.value = '';
+  if (!f || !draft) return;
+  const url = URL.createObjectURL(f);
+  try {
+    draft[pickSide + 'Full'] = await imgToDataURL(url, 1400, 0.88);  // for the AI, kept in memory only
+    draft[pickSide] = await imgToDataURL(url, 720, 0.72);            // small copy saved with the card
+    if (pickSide === 'front') draft.autoColor = await avgColor(draft.front);
+  } catch(err) { toast(err.message); }
+  URL.revokeObjectURL(url);
+  if (view.name === 'add') render();
+});
+
+$('#app').addEventListener('input', e => {
+  const k = e.target.dataset.k;
+  if (k) { draft[k] = k === 'number' ? digits(e.target.value) : e.target.value; }
+  else if (e.target.id === 'f_color') draft.color = e.target.value;
+  else return;
+  $('#preview').innerHTML = cardHTML(draft, true);
+  if (k === 'number') checkLuhn();
+});
+
+let delArm = 0;
+$('#app').addEventListener('click', e => {
+  const el = e.target.closest('[data-act]'); if (!el) return;
+  const a = el.dataset.act;
+  if (a === 'lock') lockNow();
+  else if (a === 'add') { draft = {}; go({name: 'add'}); loadModel(); }
+  else if (a === 'open' && view.name === 'list') go({name: 'detail', id: el.dataset.id});
+  else if (a === 'open' && view.name === 'detail') { reveal.number = !reveal.number; render(); }
+  else if (a === 'back') go({name: 'list'});
+  else if (a === 'cancel') { const id = view.id; draft = null; go(id ? {name: 'detail', id} : {name: 'list'}); }
+  else if (a === 'pick') { pickSide = el.dataset.side; picking = true; $('#file').click(); }
+  else if (a === 'read') readCard();
+  else if (a === 'manual') { draft.network = draft.network || ''; go({name: 'edit'}); }
+  else if (a === 'photocolor') { draft.color = draft.autoColor; render(); }
+  else if (a === 'save') {
+    const d = {...draft}; delete d.frontFull; delete d.backFull;
+    d.number = digits(d.number);
+    if (!d.number && !d.bank && !d.name) return toast('Fill in at least the number, bank or name');
+    if (view.id) { const i = cards.findIndex(c => c.id === view.id); cards[i] = d; }
+    else { d.id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6); d.created = new Date().toISOString(); cards.push(d); }
+    if (persist()) { draft = null; toast('Card saved'); go({name: 'detail', id: d.id}); }
+  }
+  else if (a === 'edit') { draft = {...cards.find(c => c.id === view.id)}; go({name: 'edit', id: view.id}); }
+  else if (a === 'del') {
+    if (Date.now() - delArm > 3000) { delArm = Date.now(); el.textContent = 'Tap again to delete'; return; }
+    cards = cards.filter(c => c.id !== view.id); persist(); toast('Card deleted'); go({name: 'list'});
+  }
+  else if (a === 'reveal') { reveal[el.dataset.k] = !reveal[el.dataset.k]; render(); }
+  else if (a === 'copy') copy(el.dataset.v, el.dataset.l);
+  else if (a === 'call') callNum(el.dataset.v);
+  else if (a === 'web') openWeb(el.dataset.v);
+  else if (a === 'view') { $('#viewer img').src = el.src; $('#viewer').style.display = 'grid'; }
+});
+$('#viewer').onclick = () => $('#viewer').style.display = 'none';
+
+unlock();
+</script>
+</body>
+</html>

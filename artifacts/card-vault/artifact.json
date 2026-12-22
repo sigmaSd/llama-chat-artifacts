@@ -1,0 +1,28 @@
+{
+  "slug": "card-vault",
+  "name": "Card Vault",
+  "icon": "💳",
+  "color": "#1f3a8a",
+  "description": "Keeps your bank cards' details on your phone behind the fingerprint prompt, shown as a stack of cards you tap to view, copy a number or call the bank. Add a card by photographing it, read only by an AI model on your own computer, or type it in by hand. The saved details are not encrypted: the fingerprint locks the app's screen, not the data itself.",
+  "category": "Tools",
+  "changes": "",
+  "author": "sigmaSd",
+  "authorId": 22427111,
+  "version": 1,
+  "updated": "2026-12-22",
+  "license": "MIT",
+  "page": "index.html",
+  "folder": "cardvault",
+  "sites": [],
+  "uses": [
+    "your model",
+    "the copy text tool",
+    "the call tool",
+    "the open url tool"
+  ],
+  "screenshots": [
+    "1.jpg",
+    "2.jpg",
+    "3.jpg"
+  ]
+}
