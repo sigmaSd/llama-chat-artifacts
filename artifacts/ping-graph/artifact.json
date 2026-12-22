@@ -15,7 +15,7 @@
   "folder": "ping-graph",
   "sites": [],
   "uses": [
-    "the ping tool"
+    "pinging addresses"
   ],
   "screenshots": [
     "1.jpg"

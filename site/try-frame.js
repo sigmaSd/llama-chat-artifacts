@@ -145,6 +145,7 @@
       ask: () => no("Asking the AI"),
       model: () => Promise.resolve(null),
       tool,
+      ping: () => no("Pinging"),
       notify,
       unlock: () => (note("On the phone, this asks for your fingerprint."), Promise.resolve(true)),
       hidden: false,
