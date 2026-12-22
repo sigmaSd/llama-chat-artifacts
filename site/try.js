@@ -15,7 +15,8 @@ let told = new Set();
 function show(title, text) {
   const box = document.createElement("div");
   box.className = title ? "say notification" : "say";
-  if (title) box.append(Object.assign(document.createElement("strong"), { textContent: title.slice(0, 100) }));
+  if (title)
+    box.append(Object.assign(document.createElement("strong"), { textContent: title.slice(0, 100) }));
   box.append(Object.assign(document.createElement("span"), { textContent: text.slice(0, 300) }));
   says.append(box);
   while (says.children.length > 3) says.firstChild.remove();

@@ -113,7 +113,8 @@ export function sampleOf(json: string): Sample | null {
     !Array.isArray(o) &&
     Object.values(o).every((v) => typeof v === "string");
   const { day, storage = {}, files = {} } = s ?? {};
-  if (typeof day !== "string" || !/^\d{4}-\d\d-\d\d$/.test(day) || !texts(storage) || !texts(files)) return null;
+  if (typeof day !== "string" || !/^\d{4}-\d\d-\d\d$/.test(day) || !texts(storage) || !texts(files))
+    return null;
   if (!Object.keys(files).every((p) => safePath(p))) return null;
   return { day, storage, files };
 }

@@ -246,7 +246,9 @@ test("submission: its made-up data is checked, and only taken when it's to be sh
   expect(read(sent({ info: { try: "sample" } }))).toMatchObject({ try: "empty", sample: null });
   expect(errors(withSample({ day: 1 }))).toContain("can't be read");
   expect(errors(withSample({ ...sample, storage: { a: "x".repeat(600_000) } }))).toContain("over 500 KB");
-  expect(errors(withSample({ ...sample, storage: { a: `ghp_${"a1".repeat(18)}` } }))).toContain("private key");
+  expect(errors(withSample({ ...sample, storage: { a: `ghp_${"a1".repeat(18)}` } }))).toContain(
+    "private key",
+  );
   const mail = read(withSample({ ...sample, files: { "a.txt": "me@home.example" } }));
   expect("notes" in mail && mail.notes.join()).toContain("email address");
 });

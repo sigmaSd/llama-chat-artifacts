@@ -83,13 +83,18 @@
     const here = new URL(".", location.href).href;
     self.fetch = (what, o) => {
       const url = typeof what === "string" || what instanceof URL ? new URL(what, here).href : null;
-      const path = url?.startsWith(here) ? at(decodeURIComponent(url.slice(here.length).split(/[?#]/)[0])) : null;
+      const path = url?.startsWith(here)
+        ? at(decodeURIComponent(url.slice(here.length).split(/[?#]/)[0]))
+        : null;
       if (path !== null && mine.has(path)) return Promise.resolve(new Response(mine.get(path)));
       return realFetch(what, o);
     };
 
     // --- what only the app has
-    const no = (what) => (inApp(what), Promise.reject(new Error(`${what} works in the Llama Chat app, not here`)));
+    const no = (what) => (
+      inApp(what),
+      Promise.reject(new Error(`${what} works in the Llama Chat app, not here`))
+    );
     const DATA = {
       read_calendar: "Your calendar",
       add_calendar_event: "Your calendar",
@@ -100,8 +105,10 @@
     };
     const tool = (name, args = {}) => {
       if (name === "copy_text") return copy(String(args.text ?? "")).then(() => "Copied.");
-      if (name === "call") return (note(`In the app, this calls ${args.to ?? "a number"}.`), Promise.resolve("Done."));
-      if (name === "open_url") return (note(`In the app, this opens ${args.url ?? "a website"}.`), Promise.resolve("Done."));
+      if (name === "call")
+        return (note(`In the app, this calls ${args.to ?? "a number"}.`), Promise.resolve("Done."));
+      if (name === "open_url")
+        return (note(`In the app, this opens ${args.url ?? "a website"}.`), Promise.resolve("Done."));
       return no(DATA[name] ?? "This");
     };
     const copy = async (text) => {
@@ -114,15 +121,25 @@
       area.remove();
       if (!done) throw new Error("couldn't copy");
     };
-    const notify = (title, text) => (say({ notify: { title: String(title ?? ""), text: String(text ?? "") } }), true);
+    const notify = (title, text) => (
+      say({ notify: { title: String(title ?? ""), text: String(text ?? "") } }),
+      true
+    );
     let reminders = [];
-    const wake = () => (later("In the app, it can run by itself at the times it sets."), Promise.resolve(true));
+    const wake = () => (
+      later("In the app, it can run by itself at the times it sets."),
+      Promise.resolve(true)
+    );
     define(self, "llamachat", {
       read: (p) => mine.get(at(p)) ?? null,
       write: (p, t) => (mine.set(at(p), String(t)), true),
       list: () =>
         JSON.stringify(
-          [...mine].map(([p, t]) => ({ path: folder ? `${folder}/${p}` : p, size: t.length, updated: Date.now() })),
+          [...mine].map(([p, t]) => ({
+            path: folder ? `${folder}/${p}` : p,
+            size: t.length,
+            updated: Date.now(),
+          })),
         ),
       remove: (p) => mine.delete(at(p)),
       ask: () => no("Asking the AI"),
@@ -159,9 +176,14 @@
       ),
     );
     if (navigator.mediaDevices)
-      define(navigator.mediaDevices, "getUserMedia", () => (
-        inApp("The camera and microphone"), Promise.reject(new DOMException("Not here", "NotAllowedError"))
-      ));
+      define(
+        navigator.mediaDevices,
+        "getUserMedia",
+        () => (
+          inApp("The camera and microphone"),
+          Promise.reject(new DOMException("Not here", "NotAllowedError"))
+        ),
+      );
     // (XSLT could write a frame past the policy below)
     for (const k of ["RTCPeerConnection", "webkitRTCPeerConnection", "RTCDataChannel", "XSLTProcessor"])
       try {
@@ -185,7 +207,8 @@
       "click",
       (e) => {
         const a = e.target.closest?.("a[href]");
-        if (!a || a.getAttribute("href").startsWith("#") || a.protocol === "javascript:" || a.download) return;
+        if (!a || a.getAttribute("href").startsWith("#") || a.protocol === "javascript:" || a.download)
+          return;
         // the frame would be left with nothing in it
         e.preventDefault();
         note(`In the app, this opens ${/^https?:$/.test(a.protocol) ? a.hostname : a.href.slice(0, 80)}.`);
