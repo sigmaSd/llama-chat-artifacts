@@ -1,0 +1,113 @@
+// The website, from the gallery: a page that lists the artifacts, one page for each, and beside it what the app
+// downloads (artifact.json and artifact.zip). An artifact's own pages are never put on the site: they'd run at
+// its address.
+
+import { type Artifact, CATEGORIES } from "./artifact.ts";
+
+export const SITE = "https://sigmasd.github.io/llama-chat-artifacts/";
+export const REPO = "https://github.com/sigmaSd/llama-chat-artifacts";
+const APP = "https://sigmasd.github.io/llama-chat/";
+
+export const html = (text: string) => text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+
+/**
+ * Opens the app at this artifact (Gallery.kt), or, without the app, where to get it. An intent address, as
+ * Chrome and Firefox for Android do nothing with an unknown llamachat: one when the app isn't there.
+ */
+export const install = (slug: string) =>
+  `intent://gallery/${slug}#Intent;scheme=llamachat;package=io.github.sigmasd.llamachat;S.browser_fallback_url=${encodeURIComponent(`${APP}#download`)};end`;
+
+const icon = (a: Artifact) =>
+  `<span class="icon" style="background:${a.color}" aria-hidden="true">${html(a.icon || a.name.slice(0, 1).toUpperCase())}</span>`;
+
+const page = (o: {
+  title: string;
+  description: string;
+  root: string;
+  image?: string;
+  body: string;
+}) => `<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'none'" />
+    <title>${html(o.title)}</title>
+    <meta name="description" content="${html(o.description)}" />
+    <meta property="og:title" content="${html(o.title)}" />
+    <meta property="og:description" content="${html(o.description)}" />
+    ${o.image ? `<meta property="og:image" content="${o.image}" />` : ""}
+    <link rel="icon" href="${o.root}icon.png" />
+    <link rel="stylesheet" href="${o.root}style.css" />
+    <script src="${o.root}gallery.js" defer></script>
+  </head>
+  <body>
+    <header class="top">
+      <a class="brand" href="${o.root || "./"}"><img src="${o.root}icon.png" alt="" width="32" height="32" />Artifacts</a>
+      <nav><a href="${APP}">Llama Chat</a><a href="${REPO}">GitHub</a></nav>
+    </header>
+    <main>
+${o.body}
+    </main>
+  </body>
+</html>
+`;
+
+export function indexPage(all: Artifact[]): string {
+  const used = CATEGORIES.filter((c) => all.some((a) => a.category === c));
+  const cards = all.map(
+    (
+      a,
+    ) => `        <a class="card" href="a/${a.slug}/" data-category="${a.category}" data-text="${html(`${a.name} ${a.description} ${a.author}`.toLowerCase())}">
+          <div class="shot"><img src="a/${a.slug}/${a.screenshots[0]}" alt="" loading="lazy" /></div>
+          <div class="head">${icon(a)}<div><h2>${html(a.name)}</h2><p class="by">${html(a.author)}</p></div></div>
+          <p class="about">${html(a.description)}</p>
+        </a>`,
+  );
+  return page({
+    title: "Artifacts for Llama Chat",
+    description:
+      "Small apps people made with their AI models in Llama Chat. Install one on your phone, or publish yours.",
+    root: "",
+    body: `      <section class="intro">
+        <h1>Small apps, made by people and their models</h1>
+        <p>Each one opens in <a href="${APP}">Llama Chat</a> on Android, limited to its own files. To publish yours: Artifacts, its menu, Publish.</p>
+      </section>
+${
+  all.length
+    ? `      <div class="find">
+        <input type="search" id="search" placeholder="Search" aria-label="Search" />
+        <div class="chips" id="categories"><button class="on" data-category="">All</button>${used.map((c) => `<button data-category="${c}">${c}</button>`).join("")}</div>
+      </div>
+      <div class="grid" id="grid">
+${cards.join("\n")}
+      </div>
+      <p class="none" id="none" hidden>No artifact matches.</p>`
+    : `      <p class="none">Nothing here yet. The first could be yours.</p>`
+}`,
+  });
+}
+
+export function artifactPage(a: Artifact): string {
+  const items = (l: string[], none: string) =>
+    l.length ? `<ul>${l.map((x) => `<li>${html(x)}</li>`).join("")}</ul>` : `<p>${none}</p>`;
+  return page({
+    title: `${a.name}: an artifact for Llama Chat`,
+    description: a.description,
+    root: "../../",
+    image: `${SITE}a/${a.slug}/${a.screenshots[0]}`,
+    body: `      <article>
+        <div class="title">${icon(a)}<div><h1>${html(a.name)}</h1><p class="by">by <a href="https://github.com/${html(a.author)}">${html(a.author)}</a> · ${html(a.category)} · version ${a.version}, ${html(a.updated)}</p></div></div>
+        <p class="lead">${html(a.description)}</p>
+        <p class="cta"><a class="button" id="install" href="${html(install(a.slug))}">Install in Llama Chat</a><span class="note" id="phone" hidden>Open this page on your Android phone to install it.</span></p>
+        <div class="shots">${a.screenshots.map((s, i) => `<img src="${s}" alt="Screenshot ${i + 1} of ${html(a.name)}" loading="lazy" />`).join("")}</div>
+${a.changes ? `        <h2>What's new</h2>\n        <p>${html(a.changes)}</p>\n` : ""}        <div class="facts">
+          <section><h2>Websites in its code</h2>${items(a.sites, "None.")}</section>
+          <section><h2>What it can ask to use</h2>${items(a.uses, "Nothing.")}</section>
+        </div>
+        <p class="note">Read from its code. Llama Chat asks you before it uses any of these, and gives it no other files than its own.</p>
+        <p class="links"><a href="${REPO}/tree/master/artifacts/${a.slug}/files">Its code</a><a href="artifact.zip">Download the .zip</a><a href="${REPO}/issues/new?title=${encodeURIComponent(`Problem with ${a.name}`)}">Report a problem</a></p>
+        <p class="note">Shared under the MIT license.</p>
+      </article>`,
+  });
+}

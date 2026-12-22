@@ -1,0 +1,60 @@
+# An issue from Llama Chat's Publish becomes a pull request: its .zip is checked, and committed on a branch of its
+# own. Nothing in it is run, and nothing the issue says reaches a command line (only through env, read by
+# tools/submit.ts). A person merges it.
+name: Submission
+on:
+  issues:
+    types: [opened, edited, reopened]
+permissions: {}
+concurrency:
+  group: submission-${{ github.event.issue.number }}
+jobs:
+  submit:
+    if: contains(github.event.issue.labels.*.name, 'publish') && github.event.issue.state == 'open'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      ISSUE: ${{ github.event.issue.number }}
+      BRANCH: submission/${{ github.event.issue.number }}
+      SUBMISSION_OUT: ${{ runner.temp }}/submission
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - name: Check it
+        env:
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          ISSUE_BODY: ${{ github.event.issue.body }}
+          ISSUE_AUTHOR: ${{ github.event.issue.user.login }}
+          ISSUE_AUTHOR_ID: ${{ github.event.issue.user.id }}
+          BRANCH_RAW: https://raw.githubusercontent.com/${{ github.repository }}/refs/heads/submission/${{ github.event.issue.number }}
+          GH_TOKEN: ""
+        run: node tools/submit.ts
+      - name: Say what's wrong
+        run: |
+          if [ -f "$SUBMISSION_OUT/slug" ]; then exit 0; fi
+          gh issue comment "$ISSUE" --body-file "$SUBMISSION_OUT/text.md"
+      - name: Open or update its pull request
+        run: |
+          [ -f "$SUBMISSION_OUT/slug" ] || exit 0
+          slug=$(cat "$SUBMISSION_OUT/slug")
+          [[ "$slug" =~ ^[a-z0-9-]+$ ]]
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$BRANCH"
+          git add "artifacts/$slug"
+          git commit -m "Artifact: $slug (issue $ISSUE)"
+          git push --force origin "$BRANCH"
+          if [ -n "$(gh pr list --head "$BRANCH" --state open --json number --jq '.[].number')" ]; then
+            gh pr edit "$BRANCH" --title "Artifact: $slug" --body-file "$SUBMISSION_OUT/text.md"
+            gh issue comment "$ISSUE" --body "The new .zip passed the checks: the pull request is updated."
+          else
+            gh pr create --head "$BRANCH" --title "Artifact: $slug" --body-file "$SUBMISSION_OUT/text.md"
+            gh issue comment "$ISSUE" --body "Thank you! It passed the checks. It's published once a person has read it: you'll see this issue close."
+          fi

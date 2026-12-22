@@ -1,0 +1,24 @@
+{
+  "name": "llama-chat-artifacts",
+  "version": "0.1.0",
+  "private": true,
+  "description": "The gallery of artifacts for Llama Chat: small apps people made with their models and share",
+  "homepage": "https://sigmasd.github.io/llama-chat-artifacts/",
+  "license": "MIT",
+  "author": "Bedis Nbiba",
+  "repository": "github:sigmaSd/llama-chat-artifacts",
+  "type": "module",
+  "scripts": {
+    "build": "node tools/build.ts",
+    "check": "node tools/check.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.5",
+    "typescript": "^7.0.2",
+    "vite-plus": "catalog:"
+  },
+  "engines": {
+    "node": ">=24.11"
+  },
+  "packageManager": "pnpm@12.11.2"
+}
