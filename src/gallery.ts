@@ -3,7 +3,7 @@
 
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { type Artifact, read, slugOf, type Submission } from "./artifact.ts";
+import { type Artifact, read, type Sample, sampleOf, slugOf, type Submission } from "./artifact.ts";
 import { unzip, zip } from "./zip.ts";
 
 export const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -21,6 +21,12 @@ export function list(root: string): Artifact[] {
 export function load(root: string, slug: string): Artifact | null {
   const file = join(root, "artifacts", slug, "artifact.json");
   return existsSync(file) ? (JSON.parse(readFileSync(file, "utf8")) as Artifact) : null;
+}
+
+/** Its made-up data for the website. */
+export function sampleIn(root: string, slug: string): Sample | null {
+  const file = join(root, "artifacts", slug, "sample.json");
+  return existsSync(file) ? sampleOf(readFileSync(file, "utf8")) : null;
 }
 
 /** The files under [dir], by path. */
@@ -88,6 +94,9 @@ export function take(
     uses,
     screenshots,
   } = submission.artifact;
+  // an update from an app that doesn't ask how it's tried: as it was
+  const tried = submission.try ?? before?.try ?? "empty";
+  const sample = submission.try ? submission.sample : sampleIn(root, slug);
   const artifact: Artifact = {
     slug,
     name,
@@ -106,6 +115,7 @@ export function take(
     sites,
     uses,
     screenshots, // prettier-ignore
+    try: tried,
   };
   const dir = join(root, "artifacts", slug);
   rmSync(dir, { recursive: true, force: true });
@@ -114,6 +124,7 @@ export function take(
     writeFileSync(join(dir, path), data);
   };
   put("artifact.json", JSON.stringify(artifact, null, 2) + "\n");
+  if (sample && tried === "sample") put("sample.json", JSON.stringify(sample, null, 2) + "\n");
   for (const [p, b] of submission.files) put(join("files", p), b);
   for (const [p, b] of submission.screenshots) put(join("screenshots", p), b);
   return { slug, artifact, before, submission };
@@ -147,6 +158,7 @@ export function report(
     `### Read from its code\n\nWebsites it names:\n${added(a.sites, before?.sites)}\n\nWhat it uses:\n${added(a.uses, before?.uses)}`,
     `### To look at\n\n${s.notes.length ? s.notes.map((n) => `- ${md(n)}`).join("\n") : "Nothing stood out. The checks can't tell that code is harmless: read it."}`,
     `### Files (${Math.ceil(size / 1000)} KB)\n\n${[...s.files].map(([p, b]) => `- ${md(p)} (${Math.ceil(b.length / 1000)} KB)`).join("\n")}`,
+    `### On the website\n\n${{ sample: "It can be tried with made-up data (sample.json): read it, there should be nobody's real data in it.", empty: "It can be tried, starting empty.", off: "It can't be tried there." }[a.try]}`,
     `### Screenshots\n\n${a.screenshots.map((f) => `<img src="${raw}/artifacts/${slug}/screenshots/${f}" width="240">`).join(" ")}`,
     "Merging publishes it on the website.",
   ]

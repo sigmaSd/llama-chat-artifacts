@@ -2,6 +2,7 @@
 //   node tools/check.ts
 
 import { join } from "node:path";
+import { existsSync, readFileSync } from "node:fs";
 import { read } from "../src/artifact.ts";
 import { filesIn, list } from "../src/gallery.ts";
 
@@ -9,7 +10,9 @@ const root = new URL("..", import.meta.url).pathname;
 let bad = 0;
 for (const a of list(root)) {
   const dir = join(root, "artifacts", a.slug);
+  const sample = join(dir, "sample.json");
   const zipped = new Map([
+    ...(existsSync(sample) ? [["x/llamachat-sample.json", readFileSync(sample)] as const] : []),
     ["x/llamachat-artifact.json", Buffer.from(JSON.stringify(a))],
     ...[...filesIn(join(dir, "files"))].map(([p, b]) => [`x/${p}`, b] as const),
     ...[...filesIn(join(dir, "screenshots"))].map(([p, b]) => [`x/llamachat-screenshots/${p}`, b] as const),
@@ -20,6 +23,9 @@ for (const a of list(root)) {
     for (const key of ["sites", "uses", "screenshots"] as const)
       if (JSON.stringify(s.artifact[key]) !== JSON.stringify(a[key]))
         errors.push(`artifact.json's ${key} should be ${JSON.stringify(s.artifact[key])}`);
+  if (!("errors" in s) && s.try !== a.try) errors.push(`artifact.json's try should be ${s.try}`);
+  if (existsSync(sample) !== (a.try === "sample"))
+    errors.push("sample.json goes with try: sample, and only with it");
   for (const e of errors) console.error(`${a.slug}: ${e}`);
   bad += errors.length;
 }

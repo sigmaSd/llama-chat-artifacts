@@ -5,6 +5,7 @@ their AI models, to install on an Android phone.
 
 **[Browse the gallery](https://sigmasd.github.io/llama-chat-artifacts/)**
 
+- **Try one**: most run right on the website, in a sealed frame. Nothing you do there is kept.
 - **Install one**: open its page on your phone and tap Install. Llama Chat limits it to its own files, and asks
   before it uses a website, your model or anything of your phone.
 - **Publish yours**: in Llama Chat, open Artifacts, then its menu, then Publish. Your model writes the

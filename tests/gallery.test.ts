@@ -4,9 +4,10 @@ import { mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, test } from "vite-plus/test";
-import { read, sitesIn, slugOf, usesIn } from "../src/artifact.ts";
-import { attachment, download, list, md, report, take } from "../src/gallery.ts";
-import { artifactPage, html, indexPage, install } from "../src/site.ts";
+import { read, sampleOf, sitesIn, slugOf, usesIn } from "../src/artifact.ts";
+import { attachment, download, list, md, report, sampleIn, take } from "../src/gallery.ts";
+import { artifactPage, html, indexPage, install, tryPage } from "../src/site.ts";
+import { beside, framePage, tryJson } from "../src/try.ts";
 import { unzip, zip } from "../src/zip.ts";
 
 const info = {
@@ -215,4 +216,82 @@ test("site: an empty gallery, and the install link", () => {
   expect(install("water")).toBe(
     "intent://gallery/water#Intent;scheme=llamachat;package=io.github.sigmasd.llamachat;S.browser_fallback_url=https%3A%2F%2Fsigmasd.github.io%2Fllama-chat%2F%23download;end",
   );
+});
+
+const sample = { day: "2026-12-22", storage: { glasses: "[3,5]" }, files: { "days.csv": "mon,3" } };
+const withSample = (s: unknown, info: object = { try: "sample" }) =>
+  sent({ info, files: { "llamachat-sample.json": JSON.stringify(s) } });
+
+test("sample: only text by name, and a day", () => {
+  expect(sampleOf(JSON.stringify(sample))).toEqual(sample);
+  for (const bad of [
+    null,
+    [],
+    { ...sample, day: "today" },
+    { ...sample, storage: { a: 1 } },
+    { ...sample, storage: ["a"] },
+    { ...sample, files: { "../../x": "a" } },
+  ])
+    expect(sampleOf(JSON.stringify(bad)), JSON.stringify(bad)).toBeNull();
+  expect(sampleOf("{")).toBeNull();
+});
+
+test("submission: its made-up data is checked, and only taken when it's to be shown", () => {
+  const s = read(withSample(sample));
+  if ("errors" in s) throw new Error(s.errors.join());
+  expect(s.try).toBe("sample");
+  expect(s.sample).toEqual(sample);
+  expect([...s.files.keys()]).toEqual(["index.html"]);
+  expect(read(withSample(sample, { try: "empty" }))).toMatchObject({ try: "empty", sample: null });
+  expect(read(sent({ info: { try: "sample" } }))).toMatchObject({ try: "empty", sample: null });
+  expect(errors(withSample({ day: 1 }))).toContain("can't be read");
+  expect(errors(withSample({ ...sample, storage: { a: "x".repeat(600_000) } }))).toContain("over 500 KB");
+  expect(errors(withSample({ ...sample, storage: { a: `ghp_${"a1".repeat(18)}` } }))).toContain("private key");
+  const mail = read(withSample({ ...sample, files: { "a.txt": "me@home.example" } }));
+  expect("notes" in mail && mail.notes.join()).toContain("email address");
+});
+
+test("gallery: how it's tried is kept by an update from an app that doesn't ask", () => {
+  const root = gallery();
+  const send = (files: Map<string, Buffer>) => {
+    const t = take(root, zip(files), me, "2026-12-22");
+    if ("errors" in t) throw new Error(t.errors.join());
+    return t;
+  };
+  expect(send(sent()).artifact.try).toBe("empty");
+  const taken = send(withSample(sample));
+  expect(sampleIn(root, "water-tracker")).toEqual(sample);
+  expect(report(taken, 1, "https://raw.example")).toContain("made-up data (sample.json)");
+  expect(send(sent()).artifact.try).toBe("sample");
+  expect(sampleIn(root, "water-tracker")).toEqual(sample);
+  expect(send(sent({ info: { try: "off" } })).artifact.try).toBe("off");
+  expect(sampleIn(root, "water-tracker")).toBeNull();
+});
+
+test("try: a stranger's page is never a page of the website", () => {
+  const root = gallery();
+  const t = take(root, zip(withSample({ ...sample, storage: { x: "</script><b>" } })), me, "2026-12-22");
+  if ("errors" in t) throw new Error(t.errors.join());
+  const files = new Map([
+    ["index.html", Buffer.from(`<img src="a.svg"><script src="app.js"></script>`)],
+    ["a.svg", Buffer.from("<svg/>")],
+    ["old.HTM", Buffer.from("x")],
+    ["app.js", Buffer.from("1")],
+  ]);
+  expect([...beside(files).keys()]).toEqual(["app.js"]);
+  const given = tryJson(t.artifact, files, sampleIn(root, t.slug));
+  expect(given).not.toContain("<");
+  expect(JSON.parse(given)).toMatchObject({
+    html: `<img src="data:image/svg+xml;base64,PHN2Zy8+"><script src="app.js"></script>`,
+    sample: { storage: { x: "</script><b>" } },
+  });
+  const csp = /content="(default-src[^"]+)"/.exec(framePage(t.artifact))![1]!;
+  expect(csp).toContain("default-src 'self' https://api.water.example wss://api.water.example data:");
+  expect(csp).not.toMatch(/https:(?!\/\/)|\*/);
+  expect(tryPage(t.artifact)).toContain("frame-src 'self'");
+  const script = readFileSync(new URL("../site/try.js", import.meta.url), "utf8");
+  expect(script).toContain('setAttribute("sandbox"');
+  expect(script).not.toMatch(/sandbox",.*allow-(?:same-origin|popups|top-navigation|downloads)/);
+  expect(artifactPage(t.artifact)).toContain("Try it here");
+  expect(artifactPage({ ...t.artifact, try: "off" })).not.toContain("Try it here");
 });

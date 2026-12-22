@@ -1,0 +1,7 @@
+{
+  "day": "2026-12-22",
+  "storage": {
+    "cardvault.cards.v1": "[{\"id\": \"s1\", \"bank\": \"Blue River Bank\", \"network\": \"Visa\", \"type\": \"debit\", \"name\": \"ALEX MARTIN\", \"number\": \"4242424242424242\", \"expiry\": \"09/29\", \"cvv\": \"123\", \"phone\": \"+1 555 0100\", \"website\": \"example.com\", \"iban\": \"\", \"account\": \"000123456789\", \"notes\": \"\", \"color\": \"#1f4e8c\"}, {\"id\": \"s2\", \"bank\": \"Olive Credit\", \"network\": \"Mastercard\", \"type\": \"credit\", \"name\": \"ALEX MARTIN\", \"number\": \"5555555555554444\", \"expiry\": \"03/28\", \"cvv\": \"456\", \"phone\": \"+1 555 0101, +1 555 0102\", \"website\": \"example.org\", \"iban\": \"\", \"account\": \"\", \"notes\": \"Groceries and travel\", \"color\": \"#2f6b4f\"}, {\"id\": \"s3\", \"bank\": \"Amber Travel\", \"network\": \"Amex\", \"type\": \"credit\", \"name\": \"ALEX MARTIN\", \"number\": \"378282246310005\", \"expiry\": \"11/27\", \"cvv\": \"1234\", \"phone\": \"+1 555 0103\", \"website\": \"example.net\", \"iban\": \"\", \"account\": \"\", \"notes\": \"\", \"color\": \"#b8862b\"}]"
+  },
+  "files": {}
+}

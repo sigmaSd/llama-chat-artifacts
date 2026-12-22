@@ -263,3 +263,125 @@ h2 {
   flex-wrap: wrap;
   gap: 8px 24px;
 }
+.cta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+}
+.button.second {
+  background: none;
+  color: var(--accent);
+  box-shadow: inset 0 0 0 1.5px var(--accent);
+}
+/* an artifact being tried: in a phone on a computer, over the whole screen on a phone */
+.trying main {
+  max-width: 460px;
+  padding-top: 12px;
+}
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.bar h1 {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: 19px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.bar .icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  font-size: 17px;
+}
+.bar .back {
+  font-size: 30px;
+  line-height: 1;
+  padding: 0 8px 4px 0;
+  text-decoration: none;
+}
+.bar button {
+  font: inherit;
+  font-size: 15px;
+  color: var(--accent);
+  background: none;
+  border: none;
+  padding: 8px;
+  cursor: pointer;
+}
+.bar .button {
+  font-size: 15px;
+  padding: 7px 16px;
+}
+.trying .note {
+  margin: 8px 0 12px;
+}
+.phone {
+  position: relative;
+  height: min(800px, calc(100dvh - 190px));
+  min-height: 480px;
+  border: 1px solid var(--line);
+  border-radius: 28px;
+  overflow: hidden;
+  background: #fff;
+}
+#frame,
+#frame iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+#says {
+  position: absolute;
+  inset: auto 12px 12px;
+  display: grid;
+  gap: 8px;
+  pointer-events: none;
+}
+.say {
+  display: grid;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: #1d1f24;
+  color: #fff;
+  font-size: 15px;
+  line-height: 1.4;
+  box-shadow: 0 4px 16px rgb(0 0 0 / 0.3);
+  overflow-wrap: anywhere;
+}
+.say.notification {
+  background: #fff;
+  color: #1d1f24;
+}
+@media (max-width: 600px) {
+  .trying .top {
+    display: none;
+  }
+  .trying main {
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+    padding: 8px 0 0;
+  }
+  .trying .bar,
+  .trying .note {
+    margin: 0;
+    padding: 0 12px 6px;
+  }
+  .trying .note {
+    font-size: 13px;
+  }
+  .phone {
+    flex: 1;
+    min-height: 0;
+    border: none;
+    border-top: 1px solid var(--line);
+    border-radius: 0;
+  }
+}

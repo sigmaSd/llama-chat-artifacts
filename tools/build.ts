@@ -3,8 +3,10 @@
 
 import { cpSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { download, list } from "../src/gallery.ts";
-import { artifactPage, indexPage } from "../src/site.ts";
+import { dirname } from "node:path/posix";
+import { download, filesIn, list, sampleIn } from "../src/gallery.ts";
+import { artifactPage, indexPage, tryPage } from "../src/site.ts";
+import { beside, framePage, tryJson } from "../src/try.ts";
 
 const root = new URL("..", import.meta.url).pathname;
 const dist = join(root, "dist");
@@ -20,5 +22,15 @@ for (const a of all) {
   writeFileSync(join(to, "index.html"), artifactPage(a));
   writeFileSync(join(to, "artifact.json"), JSON.stringify(a));
   writeFileSync(join(to, "artifact.zip"), download(root, a));
+  if (a.try === "off") continue;
+  const put = (path: string, data: string | Buffer) => {
+    mkdirSync(join(to, dirname(path)), { recursive: true });
+    writeFileSync(join(to, path), data);
+  };
+  const files = filesIn(join(root, "artifacts", a.slug, "files"));
+  for (const [path, data] of beside(files)) put(`files/${path}`, data);
+  put("files/_try.html", framePage(a));
+  put("try.json", tryJson(a, files, sampleIn(root, a.slug)));
+  put("try/index.html", tryPage(a));
 }
 console.log(`${all.length} artifact${all.length === 1 ? "" : "s"} → dist/`);

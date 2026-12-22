@@ -1,6 +1,6 @@
 // The website, from the gallery: a page that lists the artifacts, one page for each, and beside it what the app
-// downloads (artifact.json and artifact.zip). An artifact's own pages are never put on the site: they'd run at
-// its address.
+// downloads (artifact.json and artifact.zip), and where it can be tried. An artifact's own pages are never put on the
+// site as they are: they'd run at its address (src/try.ts).
 
 import { type Artifact, CATEGORIES } from "./artifact.ts";
 
@@ -25,13 +25,17 @@ const page = (o: {
   description: string;
   root: string;
   image?: string;
+  /** More that this page may do (its Content-Security-Policy), its own script, and its body's class. */
+  allow?: string;
+  script?: string;
+  kind?: string;
   body: string;
 }) => `<!doctype html>
 <html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'none'" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'none'${o.allow ? `; ${o.allow}` : ""}" />
     <title>${html(o.title)}</title>
     <meta name="description" content="${html(o.description)}" />
     <meta property="og:title" content="${html(o.title)}" />
@@ -39,9 +43,9 @@ const page = (o: {
     ${o.image ? `<meta property="og:image" content="${o.image}" />` : ""}
     <link rel="icon" href="${o.root}icon.png" />
     <link rel="stylesheet" href="${o.root}style.css" />
-    <script src="${o.root}gallery.js" defer></script>
+    <script src="${o.root}${o.script ?? "gallery.js"}" defer></script>
   </head>
-  <body>
+  <body${o.kind ? ` class="${o.kind}"` : ""}>
     <header class="top">
       <a class="brand" href="${o.root || "./"}"><img src="${o.root}icon.png" alt="" width="32" height="32" />Artifacts</a>
       <nav><a href="${APP}">Llama Chat</a><a href="${REPO}">GitHub</a></nav>
@@ -71,7 +75,7 @@ export function indexPage(all: Artifact[]): string {
     root: "",
     body: `      <section class="intro">
         <h1>Small apps, made by people and their models</h1>
-        <p>Each one opens in <a href="${APP}">Llama Chat</a> on Android, limited to its own files. To publish yours: Artifacts, its menu, Publish.</p>
+        <p>Each one opens in <a href="${APP}">Llama Chat</a> on Android, limited to its own files. Most can be tried here first. To publish yours: Artifacts, its menu, Publish.</p>
       </section>
 ${
   all.length
@@ -99,7 +103,7 @@ export function artifactPage(a: Artifact): string {
     body: `      <article>
         <div class="title">${icon(a)}<div><h1>${html(a.name)}</h1><p class="by">by <a href="https://github.com/${html(a.author)}">${html(a.author)}</a> · ${html(a.category)} · version ${a.version}, ${html(a.updated)}</p></div></div>
         <p class="lead">${html(a.description)}</p>
-        <p class="cta"><a class="button" id="install" href="${html(install(a.slug))}">Install in Llama Chat</a><span class="note" id="phone" hidden>Open this page on your Android phone to install it.</span></p>
+        <p class="cta">${a.try === "off" ? "" : `<a class="button" href="try/">Try it here</a>`}<a class="button${a.try === "off" ? "" : " second"}" id="install" href="${html(install(a.slug))}">Install in Llama Chat</a><span class="note" id="phone" hidden>Open this page on your Android phone to install it.</span></p>
         <div class="shots">${a.screenshots.map((s, i) => `<img src="${s}" alt="Screenshot ${i + 1} of ${html(a.name)}" loading="lazy" />`).join("")}</div>
 ${a.changes ? `        <h2>What's new</h2>\n        <p>${html(a.changes)}</p>\n` : ""}        <div class="facts">
           <section><h2>Websites in its code</h2>${items(a.sites, "None.")}</section>
@@ -109,5 +113,24 @@ ${a.changes ? `        <h2>What's new</h2>\n        <p>${html(a.changes)}</p>\n`
         <p class="links"><a href="${REPO}/tree/master/artifacts/${a.slug}/files">Its code</a><a href="artifact.zip">Download the .zip</a><a href="${REPO}/issues/new?title=${encodeURIComponent(`Problem with ${a.name}`)}">Report a problem</a></p>
         <p class="note">Shared under the MIT license.</p>
       </article>`,
+  });
+}
+
+/** The artifact, running in its frame. */
+export function tryPage(a: Artifact): string {
+  return page({
+    title: `Try ${a.name}`,
+    description: a.description,
+    root: "../../../",
+    image: `${SITE}a/${a.slug}/${a.screenshots[0]}`,
+    allow: "connect-src 'self'; frame-src 'self'",
+    script: "try.js",
+    kind: "trying",
+    body: `      <div class="bar">
+        <a class="back" href="../" aria-label="Back to ${html(a.name)}">‹</a>${icon(a)}<h1>${html(a.name)}</h1>
+        <button id="again">Start over</button><a class="button" id="install" href="${html(install(a.slug))}">Install</a>
+      </div>
+      <p class="note">${a.try === "sample" ? "With made-up data. " : ""}Nothing you do here is kept, so don't type anything private.</p>
+      <div class="phone"><div id="frame" data-name="${html(a.name)}"></div><div id="says" role="status"></div></div>`,
   });
 }

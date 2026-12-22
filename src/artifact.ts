@@ -28,6 +28,19 @@ export interface Artifact {
   sites: string[];
   uses: string[];
   screenshots: string[];
+  /** On the website: opens with its made-up data (sample.json beside it), empty, or can't be tried there. */
+  try: Try;
+}
+
+export const TRIES = ["sample", "empty", "off"] as const;
+export type Try = (typeof TRIES)[number];
+
+/** Made-up data its author's model filled it with for the screenshots: what the page kept, and the files it wrote. */
+export interface Sample {
+  /** The day it was written: on the website the page goes on from there. */
+  day: string;
+  storage: Record<string, string>;
+  files: Record<string, string>;
 }
 
 export const CATEGORIES = [
@@ -45,6 +58,8 @@ export type Category = (typeof CATEGORIES)[number];
 /** Beside the files in the zip the app makes. */
 const INFO = "llamachat-artifact.json";
 const SCREENSHOTS = "llamachat-screenshots/";
+const SAMPLE = "llamachat-sample.json";
+const MAX_SAMPLE = 500_000;
 
 const TYPES = new Set(
   "html htm js mjs css json svg txt md csv png jpg jpeg webp gif woff woff2 mp3 ogg wav wasm".split(" "),
@@ -52,7 +67,10 @@ const TYPES = new Set(
 const TEXT = new Set("html htm js mjs css json svg txt md csv".split(" "));
 
 export interface Submission {
-  artifact: Omit<Artifact, "slug" | "author" | "authorId" | "version" | "updated">;
+  artifact: Omit<Artifact, "slug" | "author" | "authorId" | "version" | "updated" | "try">;
+  /** Undefined from an app that doesn't ask yet: as it was, or empty. */
+  try?: Try;
+  sample: Sample | null;
   files: Map<string, Buffer>;
   screenshots: Map<string, Buffer>;
   /** What the person merging it should look at. */
@@ -81,6 +99,25 @@ const plain = (x: unknown, max: number) =>
     .trim()
     .slice(0, max);
 
+/** The made-up data, or null when it isn't any: only text, by name. */
+export function sampleOf(json: string): Sample | null {
+  let s: Record<string, unknown>;
+  try {
+    s = JSON.parse(json) as Record<string, unknown>;
+  } catch {
+    return null;
+  }
+  const texts = (o: unknown): o is Record<string, string> =>
+    typeof o === "object" &&
+    o !== null &&
+    !Array.isArray(o) &&
+    Object.values(o).every((v) => typeof v === "string");
+  const { day, storage = {}, files = {} } = s ?? {};
+  if (typeof day !== "string" || !/^\d{4}-\d\d-\d\d$/.test(day) || !texts(storage) || !texts(files)) return null;
+  if (!Object.keys(files).every((p) => safePath(p))) return null;
+  return { day, storage, files };
+}
+
 /** A submission from its zip's files, or every reason it can't be taken. */
 export function read(zipped: Map<string, Buffer>): Submission | { errors: string[] } {
   const errors: string[] = [];
@@ -96,6 +133,8 @@ export function read(zipped: Map<string, Buffer>): Submission | { errors: string
     return { errors: [`This .zip wasn't made by Llama Chat's Publish: it has no ${INFO}.`] };
   }
   all.delete(INFO);
+  const sampled = all.get(SAMPLE);
+  all.delete(SAMPLE);
 
   const name = plain(info.name, 40);
   if (!slugOf(name))
@@ -131,6 +170,26 @@ export function read(zipped: Map<string, Buffer>): Submission | { errors: string
     .filter(([p]) => TEXT.has(ext(p)))
     .map(([path, b]) => ({ path, text: b.toString() }));
   for (const { path, text } of code) errors.push(...refusals(path, text));
+
+  let tried = TRIES.find((t) => t === info.try);
+  let sample = sampled && tried === "sample" ? sampleOf(sampled.toString()) : null;
+  const notes: string[] = [];
+  if (sampled && tried === "sample") {
+    if (sampled.length > MAX_SAMPLE) errors.push(`Its made-up data is over ${MAX_SAMPLE / 1000} KB.`);
+    else if (!sample) errors.push("Its made-up data can't be read.");
+    else {
+      const text = [...Object.values(sample.storage), ...Object.values(sample.files)].join("\n");
+      errors.push(...refusals("Its made-up data", text));
+      notes.push(...remarks("Its made-up data", text));
+    }
+  }
+  if (tried === "sample" && !sample) tried = "empty";
+  // the frame shows one page
+  if (tried !== "off" && [...files.keys()].filter((p) => /\.html?$/i.test(p)).length > 1) {
+    tried = "off";
+    sample = null;
+    notes.push("It has several pages: it can't be tried on the website.");
+  }
   if (errors.length || !category) return { errors };
 
   return {
@@ -148,9 +207,12 @@ export function read(zipped: Map<string, Buffer>): Submission | { errors: string
       uses: usesIn(code.map((c) => c.text).join("\n")),
       screenshots: [...screenshots.keys()],
     },
+    try: tried,
+    sample,
     files,
     screenshots,
     notes: [
+      ...notes,
       ...code.flatMap(({ path, text }) => remarks(path, text)),
       ...[...files.keys()]
         .filter((p) => ext(p) === "wasm")
