@@ -21,12 +21,13 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       ISSUE: ${{ github.event.issue.number }}
       BRANCH: submission/${{ github.event.issue.number }}
-      SUBMISSION_OUT: ${{ runner.temp }}/submission
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
+      # (the runner's folders aren't known yet in the job's env above)
+      - run: echo "SUBMISSION_OUT=$RUNNER_TEMP/submission" >> "$GITHUB_ENV"
       - name: Check it
         env:
           ISSUE_NUMBER: ${{ github.event.issue.number }}
@@ -51,8 +52,9 @@ jobs:
           git add "artifacts/$slug"
           git commit -m "Artifact: $slug (issue $ISSUE)"
           git push --force origin "$BRANCH"
-          if [ -n "$(gh pr list --head "$BRANCH" --state open --json number --jq '.[].number')" ]; then
-            gh pr edit "$BRANCH" --title "Artifact: $slug" --body-file "$SUBMISSION_OUT/text.md"
+          pr=$(gh pr list --head "$BRANCH" --state open --json number --jq '.[0].number // empty')
+          if [ -n "$pr" ]; then
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/pulls/$pr" -f title="Artifact: $slug" -F body=@"$SUBMISSION_OUT/text.md" --silent
             gh issue comment "$ISSUE" --body "The new .zip passed the checks: the pull request is updated."
           else
             gh pr create --head "$BRANCH" --title "Artifact: $slug" --body-file "$SUBMISSION_OUT/text.md"
