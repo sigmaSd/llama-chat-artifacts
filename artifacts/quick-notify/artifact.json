@@ -1,0 +1,24 @@
+{
+  "slug": "quick-notify",
+  "name": "Quick Notify",
+  "icon": "🔔",
+  "color": "#4f8cff",
+  "description": "Type a message, with a title if you like, and get it right away as a notification on your phone. The last 30 messages stay in a history, where you can resend one, or edit it and send it again.",
+  "category": "Tools",
+  "changes": "",
+  "author": "sigmaSd",
+  "authorId": 22427111,
+  "version": 1,
+  "updated": "2026-12-22",
+  "license": "MIT",
+  "page": "index.html",
+  "folder": "notify-app",
+  "sites": [],
+  "uses": [
+    "notifications"
+  ],
+  "screenshots": [
+    "1.jpg",
+    "2.jpg"
+  ]
+}
