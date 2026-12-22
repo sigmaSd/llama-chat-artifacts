@@ -1,0 +1,731 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" href="data:,">
+<title>Prayer times</title>
+<style>
+  :root {
+    --bg: #0f1420; --card: #182031; --card2: #1f2940; --line: #2a3550;
+    --text: #e9edf5; --dim: #8e9ab3; --gold: #e8b85c; --teal: #5cc8b0; --red: #e57373;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; min-height: 100%; background: var(--bg); color: var(--text);
+    font: 15px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+  .ar { font-family: "Noto Naskh Arabic", "Amiri", "Noto Sans Arabic", serif; }
+
+  main { max-width: 480px; margin: 0 auto; padding: 18px 16px 28px; }
+  header { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+  .place { font-size: 20px; font-weight: 650; display: flex; align-items: center; gap: 6px; }
+  .dates { color: var(--dim); font-size: 13px; margin-top: 2px; }
+  .tools { display: flex; gap: 6px; }
+  .icon { width: 40px; height: 40px; border-radius: 12px; background: var(--card); display: grid; place-items: center; font-size: 17px; }
+
+  .next { margin: 16px 0 12px; padding: 20px 18px 18px; border-radius: 22px; position: relative; overflow: hidden;
+    background: radial-gradient(120% 140% at 100% 0%, #3a2f17 0%, #1f2638 55%, #182031 100%); border: 1px solid #3b3422; }
+  .next .lbl { color: var(--gold); font-size: 13px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
+  .next .name { font-size: 34px; font-weight: 700; margin-top: 4px; display: flex; align-items: baseline; gap: 10px; }
+  .next .name .ar { font-size: 28px; color: var(--gold); font-weight: 600; }
+  .next .when { font-size: 17px; margin-top: 2px; }
+  .next .when span { color: var(--dim); }
+  .next svg { position: absolute; right: -10px; bottom: -14px; opacity: .14; }
+
+  .daynav { display: flex; align-items: center; justify-content: space-between; margin: 0 0 8px; }
+  .daynav button.arrow { width: 38px; height: 34px; border-radius: 10px; background: var(--card); font-size: 18px; color: var(--dim); }
+  .daynav .day { text-align: center; font-weight: 600; }
+  .daynav .day small { display: block; color: var(--dim); font-weight: 400; font-size: 12px; }
+  .daynav .today { color: var(--gold); font-size: 12px; font-weight: 600; margin-left: 6px; }
+
+  .list { background: var(--card); border-radius: 18px; overflow: hidden; }
+  .row { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 12px; padding: 13px 14px;
+    border-top: 1px solid var(--line); }
+  .row:first-child { border-top: 0; }
+  .row.isnext { background: linear-gradient(90deg, #2b2a22, transparent); box-shadow: inset 3px 0 0 var(--gold); }
+  .row.night .n { font-weight: 500; color: var(--dim); }
+  .row.night .t { font-size: 15px; color: var(--dim); }
+  .row.past > .n, .row.past > .t { opacity: .5; }
+  .row .n { font-weight: 600; cursor: pointer; }
+  .row .n .ar { color: var(--dim); font-weight: 400; margin-left: 6px; }
+  .row .n .chev { color: var(--dim); font-weight: 400; margin-left: 4px; }
+  .row .n .adj { color: var(--teal); font-size: 12px; font-weight: 500; margin-left: 6px; }
+  .row .t { font-variant-numeric: tabular-nums; font-size: 17px; font-weight: 600; }
+  .mode { display: flex; align-items: center; gap: 5px; padding: 6px 10px; border-radius: 999px; font-size: 13px;
+    min-width: 84px; justify-content: center; border: 1px solid var(--line); white-space: nowrap; }
+  .mode.ring { background: #3a2f17; border-color: #6b5620; color: var(--gold); }
+  .mode.quiet { background: #17302c; border-color: #285449; color: var(--teal); }
+  .mode.off { color: var(--dim); }
+  .mode.none { border-color: transparent; color: var(--dim); }
+  .subs { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 4px; margin-top: -4px; }
+  .sub { display: flex; gap: 8px; align-items: baseline; font-size: 13px; color: var(--dim); padding-left: 2px; }
+  .sub b { color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; min-width: 40px; }
+  .sub .off { margin-left: auto; font-size: 12px; white-space: nowrap; }
+
+  .status { margin-top: 14px; padding: 12px 14px; border-radius: 14px; background: var(--card);
+    color: var(--dim); font-size: 13px; display: flex; gap: 10px; align-items: center; }
+  .status .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--teal); flex: none; box-shadow: 0 0 0 4px #5cc8b022; }
+  .status.warn .dot { background: var(--gold); box-shadow: 0 0 0 4px #e8b85c22; }
+  .source { color: var(--dim); font-size: 12px; text-align: center; margin-top: 10px; }
+  .hint { color: var(--dim); font-size: 12px; text-align: center; margin-top: 6px; }
+
+  .scrim { position: fixed; inset: 0; background: #0009; z-index: 60; display: none; }
+  .scrim.on { display: block; }
+  .sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 61; background: var(--card); border-radius: 22px 22px 0 0;
+    padding: 10px 18px 24px; transform: translateY(105%); transition: transform .25s ease; max-width: 520px; margin: 0 auto;
+    max-height: 88vh; overflow-y: auto; }
+  .sheet.on { transform: none; }
+  .grab { width: 40px; height: 4px; border-radius: 2px; background: var(--line); margin: 0 auto 12px; }
+  .sheet h3 { margin: 4px 0 12px; font-size: 18px; }
+  .field { margin: 14px 0; }
+  .field > label { display: block; color: var(--dim); font-size: 12px; margin-bottom: 6px; }
+  .field .note { color: var(--dim); font-size: 12px; margin-top: 6px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { padding: 7px 12px; border-radius: 999px; border: 1px solid var(--line); font-size: 13px; }
+  .chip.sel { background: var(--card2); border-color: var(--gold); color: var(--gold); }
+  .seg { display: flex; background: var(--bg); border-radius: 999px; padding: 3px; gap: 2px; }
+  .seg button { flex: 1; padding: 7px 0; border-radius: 999px; font-size: 13px; color: var(--dim); }
+  .seg button.sel.ring { background: #3a2f17; color: var(--gold); }
+  .seg button.sel.quiet { background: #17302c; color: var(--teal); }
+  .seg button.sel.off { background: var(--card2); color: var(--text); }
+  .stepper { display: flex; align-items: center; gap: 10px; }
+  .stepper button { width: 40px; height: 36px; border-radius: 10px; background: var(--bg); border: 1px solid var(--line); font-size: 18px; }
+  .stepper .val { min-width: 120px; text-align: center; font-variant-numeric: tabular-nums; }
+  .stepper .val small { display: block; color: var(--dim); font-size: 12px; }
+  .extra { background: var(--card2); border-radius: 14px; padding: 10px 12px; margin: 8px 0; }
+  .extra .top { display: flex; align-items: center; gap: 8px; }
+  .extra select { font: inherit; font-size: 14px; color: var(--text); background: var(--bg); border: 1px solid var(--line);
+    border-radius: 10px; padding: 6px 8px; min-width: 0; flex: 1 1 0; }
+  .extra .at { white-space: nowrap; color: var(--dim); font-size: 13px; font-variant-numeric: tabular-nums; flex: none; }
+  .extra .del { color: var(--dim); font-size: 18px; padding: 0 4px; flex: none; width: 28px; height: 28px; }
+  .extra input { width: 100%; margin-top: 8px; font: inherit; color: var(--text); background: var(--bg);
+    border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; }
+  .add { width: 100%; padding: 11px; border-radius: 14px; border: 1px dashed var(--line); color: var(--gold); margin-top: 4px; }
+
+  .mhead { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+  .mhead h3 { margin: 0; }
+  .mhead button { width: 38px; height: 34px; border-radius: 10px; background: var(--bg); font-size: 18px; color: var(--dim); }
+  table.month { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: 13px; }
+  .month th { color: var(--dim); font-weight: 500; font-size: 11px; padding: 4px 2px; text-align: center; position: sticky; top: -10px; background: var(--card); }
+  .month td { padding: 6px 2px; text-align: center; border-top: 1px solid var(--line); }
+  .month td:first-child { text-align: left; white-space: nowrap; }
+  .month td:first-child small { color: var(--dim); }
+  .month tr.fri td:first-child { color: var(--teal); }
+  .month tr.today td { background: #2b2a22; color: var(--gold); }
+  .month tr.calc td:not(:first-child) { color: var(--dim); }
+
+  .qibla { display: grid; place-items: center; gap: 10px; padding: 8px 0 4px; }
+  .dial { width: 220px; height: 220px; border-radius: 50%; border: 2px solid var(--line); position: relative; background: var(--bg); }
+  .dial .rose { position: absolute; inset: 0; transition: transform .2s linear; }
+  .dial .rose span { position: absolute; font-size: 12px; color: var(--dim); font-weight: 600; }
+  .dial .needle { position: absolute; inset: 0; transition: transform .2s linear; }
+  .qdeg { font-size: 26px; font-weight: 700; }
+  .qdeg small { font-size: 14px; color: var(--dim); font-weight: 400; }
+  .qnote { color: var(--dim); font-size: 13px; text-align: center; max-width: 320px; }
+
+  .toast { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%) translateY(30px); opacity: 0; z-index: 90;
+    background: #303030; color: #f2f2f2; padding: 10px 16px; border-radius: 10px; font-size: 13px; transition: .25s;
+    max-width: 92vw; box-shadow: 0 6px 24px #0008; pointer-events: none; }
+  .toast.on { opacity: 1; transform: translateX(-50%); }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div>
+      <div class="place"><span>📍</span><span id="city"></span></div>
+      <div class="dates"><span id="greg"></span> · <span id="hijri" class="ar"></span></div>
+    </div>
+    <div class="tools">
+      <button class="icon" id="openMonth" aria-label="Month">📅</button>
+      <button class="icon" id="openQibla" aria-label="Qibla">🧭</button>
+      <button class="icon" id="openSettings" aria-label="Settings">⚙️</button>
+    </div>
+  </header>
+
+  <section class="next">
+    <div class="lbl" id="nextLbl">Next prayer</div>
+    <div class="name"><span id="nextName"></span><span class="ar" id="nextAr"></span></div>
+    <div class="when"><b id="nextTime"></b> <span id="nextIn"></span></div>
+    <svg width="150" height="150" viewBox="0 0 100 100" aria-hidden="true">
+      <path d="M50 8 C30 8 22 30 22 44 V92 H78 V44 C78 30 70 8 50 8 Z" fill="none" stroke="#e8b85c" stroke-width="3"/>
+      <circle cx="50" cy="40" r="7" fill="none" stroke="#e8b85c" stroke-width="3"/>
+    </svg>
+  </section>
+
+  <div class="daynav">
+    <button class="arrow" id="prevDay" aria-label="Previous day">‹</button>
+    <div class="day" id="dayLabel"></div>
+    <button class="arrow" id="nextDay" aria-label="Next day">›</button>
+  </div>
+  <div class="list" id="list"></div>
+
+  <div class="status" id="statusBox"><span class="dot"></span><span id="status">…</span></div>
+  <div class="source" id="source"></div>
+  <div class="hint">Tap the button on the right to switch between alarm, notification and off.<br>Tap a prayer's name to adjust its time or add reminders before or after it.</div>
+</main>
+
+<div class="scrim" id="scrim"></div>
+<div class="sheet" id="sheet">
+  <div class="grab"></div>
+  <h3>Settings</h3>
+  <div class="field"><label>Place</label><div class="chips" id="cities"></div></div>
+  <div class="field"><label>Calculation method</label><div class="chips" id="methods"></div></div>
+  <div class="field"><label>Asr time</label><div class="chips" id="asrs"></div>
+    <div class="note">Standard: when a shadow equals its object's length (Maliki, Shafi'i, Hanbali). Hanafi: twice its length.</div></div>
+</div>
+<div class="sheet" id="psheet">
+  <div class="grab"></div>
+  <h3 id="pTitle"></h3>
+  <div class="field"><label>At the time</label><div class="seg" id="pMode"></div></div>
+  <div class="field"><label>Adjust the time (to match your mosque)</label><div class="stepper" id="pAdj"></div></div>
+  <div class="field"><label>Extra reminders</label><div id="pExtras"></div>
+    <button class="add" id="pAdd">+ Add a reminder</button></div>
+</div>
+<div class="sheet" id="msheet">
+  <div class="grab"></div>
+  <div class="mhead"><button id="mPrev" aria-label="Previous month">‹</button><h3 id="mTitle"></h3><button id="mNext" aria-label="Next month">›</button></div>
+  <div id="mBody"></div>
+  <div class="hint" id="mNote"></div>
+</div>
+<div class="sheet" id="qsheet">
+  <div class="grab"></div>
+  <h3>Qibla</h3>
+  <div class="qibla">
+    <div class="dial">
+      <div class="rose" id="qRose">
+        <span style="left:50%;top:6px;transform:translateX(-50%);color:var(--red)">N</span>
+        <span style="right:8px;top:50%;transform:translateY(-50%)">E</span>
+        <span style="left:50%;bottom:6px;transform:translateX(-50%)">S</span>
+        <span style="left:8px;top:50%;transform:translateY(-50%)">W</span>
+      </div>
+      <svg class="needle" id="qNeedle" viewBox="0 0 220 220" aria-hidden="true">
+        <line x1="110" y1="110" x2="110" y2="34" stroke="#e8b85c" stroke-width="4" stroke-linecap="round"/>
+        <path d="M110 18 L100 38 H120 Z" fill="#e8b85c"/>
+        <rect x="101" y="8" width="18" height="12" rx="2" fill="#e8b85c"/>
+        <circle cx="110" cy="110" r="6" fill="#e8b85c"/>
+      </svg>
+    </div>
+    <div class="qdeg" id="qDeg"></div>
+    <div class="qnote" id="qNote"></div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+// Prayer times from AlAdhan (a month per request, the last answer kept for when there's no internet), with
+// the usual calculation as a fallback. In Llama Chat it plans its own reminders 10 days ahead, each time it
+// opens, when a setting changes, and when it wakes on Sunday at 01:00 (llamachat.onWake).
+
+const LC = window.llamachat;
+const DAYS_AHEAD = 10;
+const KAABA = [21.4225, 39.8262];
+
+const CITIES = {
+  Tunis: [36.8065, 10.1815], Sfax: [34.7406, 10.7603], Sousse: [35.8256, 10.6084], Bizerte: [37.2744, 9.8739],
+  'Gabès': [33.8815, 10.0982], Makkah: [21.4225, 39.8262], Cairo: [30.0444, 31.2357], Paris: [48.8566, 2.3522],
+};
+// AlAdhan's method ids, and their angles for the fallback calculation.
+const METHODS = {
+  tunisia: { name: 'Tunisia', id: 18, fajr: 18, isha: 18 },
+  mwl: { name: 'Muslim World League', id: 3, fajr: 18, isha: 17 },
+  egypt: { name: 'Egypt', id: 5, fajr: 19.5, isha: 17.5 },
+  makkah: { name: 'Umm al-Qura', id: 4, fajr: 18.5, ishaMin: 90 },
+  isna: { name: 'North America', id: 2, fajr: 15, isha: 15 },
+};
+const PRAYERS = [
+  ['fajr', 'Fajr', 'الفجر'], ['sunrise', 'Sunrise', 'الشروق'], ['dhuhr', 'Dhuhr', 'الظهر'],
+  ['asr', 'Asr', 'العصر'], ['maghrib', 'Maghrib', 'المغرب'], ['isha', 'Isha', 'العشاء'],
+];
+const API_KEYS = { fajr: 'Fajr', sunrise: 'Sunrise', dhuhr: 'Dhuhr', asr: 'Asr', maghrib: 'Maghrib', isha: 'Isha' };
+const MODES = { ring: '⏰ Alarm', quiet: '🔔 Notify', off: 'Off' };
+const NEXT_MODE = { ring: 'quiet', quiet: 'off', off: 'ring' };
+const OFFSETS = [-120, -90, -60, -45, -30, -20, -15, -10, -5, 5, 10, 15, 20, 30, 45, 60, 90, 120];
+
+const $ = id => document.getElementById(id);
+const pad = n => String(n).padStart(2, '0');
+const dayKey = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const hm = d => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+const plus = (d, m) => new Date(d.getTime() + m * 60000);
+const startOfDay = d => new Date(d.getFullYear(), d.getMonth(), d.getDate());
+const addDays = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
+const fmtDay = (d, o = { weekday: 'short', day: 'numeric', month: 'short' }) => d.toLocaleDateString('en-GB', o);
+function span(m) { m = Math.abs(m); const h = Math.floor(m / 60), r = m % 60; return h ? `${h} h${r ? ` ${r} min` : ''}` : `${r} min`; }
+const offText = m => `${span(m)} ${m < 0 ? 'before' : 'after'}`;
+// Arabic durations: "ساعة", "ساعتان", "10 دقائق", "15 دقيقة".
+function spanAr(m) {
+  m = Math.abs(m); const h = Math.floor(m / 60), r = m % 60;
+  let s = h === 1 ? 'ساعة' : h === 2 ? 'ساعتان' : h >= 3 && h <= 10 ? `${h} ساعات` : h > 10 ? `${h} ساعة` : '';
+  if (r) { const w = r === 1 ? 'دقيقة' : r <= 10 ? 'دقائق' : 'دقيقة'; s += s ? ` و${r} ${w}` : `${r} ${w}`; }
+  return s;
+}
+// "قبل الفجر بساعة", "بعد الفجر بـ10 دقائق" (the ب takes a tatweel before a digit).
+const offTextAr = (m, k) => {
+  const s = spanAr(m), p = k ? ` ${prayerAr(k)}` : '';
+  if (!s) return m < 0 ? `قبل${p}` : `بعد${p}`;
+  return `${m < 0 ? 'قبل' : 'بعد'}${p} ب${/^\d/.test(s) ? 'ـ' : ''}${s}`;
+};
+const prayerName = k => PRAYERS.find(p => p[0] === k)[1];
+const prayerAr = k => PRAYERS.find(p => p[0] === k)[2];
+const isFriday = d => d.getDay() === 5;
+// Dhuhr on Friday is Jumu'ah.
+const nameOn = (k, d) => k === 'dhuhr' && isFriday(d) ? "Jumu'ah" : prayerName(k);
+const arOn = (k, d) => k === 'dhuhr' && isFriday(d) ? 'الجمعة' : prayerAr(k);
+
+// ---------- Settings ----------
+const DEFAULTS = {
+  city: 'Makkah', loc: null, method: 'makkah', asr: 1,
+  modes: { fajr: 'ring', sunrise: 'off', dhuhr: 'quiet', asr: 'quiet', maghrib: 'quiet', isha: 'quiet' },
+  extras: { sunrise: [{ min: -15, note: 'آخر وقت الفجر', ring: false }] }, adjust: {},
+};
+function load(key, fallback) { try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; } }
+const savedSettings = load('prayer-settings', {});
+const S = Object.assign(structuredClone(DEFAULTS), savedSettings);
+S.adjust ||= {}; S.extras ||= {};
+const saveSettings = () => localStorage.setItem('prayer-settings', JSON.stringify(S));
+// Sunrise is an ordinary time now: its old special warning becomes one of its own reminders.
+// (Once per phone; the old warning was 15 min unless changed.)
+if (!localStorage.getItem('prayer-sunrise-ordinary')) {
+  localStorage.setItem('prayer-sunrise-ordinary', '1');
+  const w = savedSettings.sunriseWarn ?? 15;
+  if (savedSettings.extras && w && !(S.extras.sunrise || []).some(x => x.min === -w))
+    (S.extras.sunrise ??= []).unshift({ min: -w, note: 'آخر وقت الفجر', ring: false });
+  delete S.sunriseWarn; saveSettings();
+}
+const coords = () => S.city === 'here' && S.loc ? [S.loc.lat, S.loc.lng] : CITIES[S.city] || CITIES.Tunis;
+const placeName = () => S.city === 'here' && S.loc ? S.loc.name : S.city;
+const sourceKey = () => `${coords().map(x => x.toFixed(3)).join(',')}|${S.method}|${S.asr}`;
+
+// ---------- Times: AlAdhan, kept ----------
+// cache = { key, fetched, days: { 'YYYY-MM-DD': { fajr: 'HH:MM', …, hijri } } }
+let cache = load('prayer-cache', null);
+if (!cache || cache.key !== sourceKey()) cache = { key: sourceKey(), fetched: 0, days: {} };
+let browsed = {}; // months fetched for the month view, this session only
+
+async function fetchMonth(y, m) {
+  const [lat, lng] = coords();
+  const url = `https://api.aladhan.com/v1/calendar/${y}/${m}?latitude=${lat}&longitude=${lng}&method=${METHODS[S.method].id}&school=${S.asr === 2 ? 1 : 0}`;
+  const r = await fetch(url);
+  if (!r.ok) throw new Error(`AlAdhan answered ${r.status}`);
+  const j = await r.json();
+  const out = {};
+  for (const d of j.data) {
+    const [dd, mm, yyyy] = d.date.gregorian.date.split('-');
+    const day = {};
+    for (const [k, name] of Object.entries(API_KEYS)) day[k] = String(d.timings[name]).slice(0, 5);
+    day.hijri = `${Number(d.date.hijri.day)} ${d.date.hijri.month.ar}`;
+    out[`${yyyy}-${mm}-${dd}`] = day;
+  }
+  return out;
+}
+
+/** Gets this month and the next from AlAdhan; on failure the kept answer stays. True when it got them. */
+async function refresh() {
+  const key = sourceKey();
+  const now = new Date(), next = new Date(now.getFullYear(), now.getMonth() + 1, 1);
+  try {
+    const [a, b] = await Promise.all([fetchMonth(now.getFullYear(), now.getMonth() + 1), fetchMonth(next.getFullYear(), next.getMonth() + 1)]);
+    if (key !== sourceKey()) return false; // a setting changed meanwhile
+    const keep = {};
+    const from = dayKey(addDays(now, -2));
+    for (const [k, v] of Object.entries({ ...cache.days, ...a, ...b })) if (k >= from) keep[k] = v;
+    cache = { key, fetched: Date.now(), days: keep };
+    localStorage.setItem('prayer-cache', JSON.stringify(cache));
+    return true;
+  } catch (e) {
+    console.warn('AlAdhan:', e.message);
+    return false;
+  }
+}
+
+// ---------- The usual calculation, for days with no kept answer ----------
+const rad = d => d * Math.PI / 180, deg = r => r * 180 / Math.PI;
+const sin = d => Math.sin(rad(d)), cos = d => Math.cos(rad(d)), tan = d => Math.tan(rad(d));
+const asin = x => deg(Math.asin(x)), acos = x => deg(Math.acos(x)), atan2 = (y, x) => deg(Math.atan2(y, x));
+const acot = x => deg(Math.atan(1 / x));
+const fix = (a, b) => { a = a - b * Math.floor(a / b); return a < 0 ? a + b : a; };
+function julian(y, m, d) {
+  if (m <= 2) { y -= 1; m += 12; }
+  const A = Math.floor(y / 100), B = 2 - A + Math.floor(A / 4);
+  return Math.floor(365.25 * (y + 4716)) + Math.floor(30.6001 * (m + 1)) + d + B - 1524.5;
+}
+function sun(jd) {
+  const D = jd - 2451545.0, g = fix(357.529 + 0.98560028 * D, 360), q = fix(280.459 + 0.98564736 * D, 360);
+  const L = fix(q + 1.915 * sin(g) + 0.020 * sin(2 * g), 360), e = 23.439 - 0.00000036 * D;
+  const RA = fix(atan2(cos(e) * sin(L), cos(L)) / 15, 24);
+  return { decl: asin(sin(e) * sin(L)), eqt: q / 15 - RA };
+}
+function calculate(date) {
+  const [lat, lng] = coords(), m = METHODS[S.method];
+  const tz = -new Date(date.getFullYear(), date.getMonth(), date.getDate(), 12).getTimezoneOffset() / 60;
+  const jd = julian(date.getFullYear(), date.getMonth() + 1, date.getDate()) - lng / (15 * 24);
+  const noon = t => fix(12 - sun(jd + t).eqt, 24);
+  const angleTime = (angle, t, before) => {
+    const d = sun(jd + t).decl;
+    const T = acos((-sin(angle) - sin(d) * sin(lat)) / (cos(d) * cos(lat))) / 15;
+    return noon(t) + (before ? -T : T);
+  };
+  const asr = t => { const d = sun(jd + t).decl; return angleTime(-acot(S.asr + tan(Math.abs(lat - d))), t); };
+  let h = { fajr: 5, sunrise: 6, dhuhr: 12, asr: 13, maghrib: 18, isha: 18 };
+  for (let i = 0; i < 2; i++) {
+    const p = Object.fromEntries(Object.entries(h).map(([k, v]) => [k, v / 24]));
+    h = {
+      fajr: angleTime(m.fajr, p.fajr, true), sunrise: angleTime(0.833, p.sunrise, true), dhuhr: noon(p.dhuhr),
+      asr: asr(p.asr), maghrib: angleTime(0.833, p.maghrib), isha: m.ishaMin ? 0 : angleTime(m.isha, p.isha),
+    };
+    if (m.ishaMin) h.isha = h.maghrib + m.ishaMin / 60;
+  }
+  const out = {};
+  for (const [k, v] of Object.entries(h)) {
+    const mins = Math.round((v + tz - lng / 15) * 60) + (k === 'dhuhr' ? 1 : 0);
+    out[k] = `${pad(Math.floor(mins / 60))}:${pad(mins % 60)}`;
+  }
+  return out;
+}
+
+/** A day's times as Dates (with your adjustments), from AlAdhan's answer or else calculated; .calculated says which. */
+function timesOn(date) {
+  const d = startOfDay(date), kept = cache.days[dayKey(d)] || browsed[dayKey(d)];
+  const src = kept || calculate(d);
+  const out = { calculated: !kept, hijri: kept?.hijri };
+  for (const [k] of PRAYERS) {
+    const [h, m] = src[k].split(':').map(Number);
+    out[k] = new Date(d.getFullYear(), d.getMonth(), d.getDate(), h, m + (S.adjust[k] || 0));
+  }
+  return out;
+}
+
+/** The Hijri date of a day (AlAdhan's, or the phone's Umm al-Qura calendar). */
+function hijriOf(d) {
+  const t = timesOn(d);
+  if (t.hijri) return t.hijri;
+  try { return new Intl.DateTimeFormat('ar-TN-u-ca-islamic-umalqura', { day: 'numeric', month: 'long' }).format(d); } catch { return ''; }
+}
+
+/** The night that starts at a day's Maghrib and ends at the next day's Fajr: its middle and its last third. */
+function nightOn(date) {
+  const d = startOfDay(date);
+  const maghrib = timesOn(d).maghrib, fajr = timesOn(addDays(d, 1)).fajr, len = fajr - maghrib;
+  return { midnight: new Date(maghrib.getTime() + len / 2), lastThird: new Date(maghrib.getTime() + len * 2 / 3) };
+}
+
+function upcoming() {
+  const now = new Date();
+  for (let i = 0; i < 2; i++) {
+    const d = addDays(now, i), t = timesOn(d);
+    for (const [k] of PRAYERS) if (t[k] > now) return { k, n: nameOn(k, d), a: arOn(k, d), at: t[k], today: i === 0 };
+  }
+}
+
+// ---------- Reminders ----------
+/** Everything to remind in the next DAYS_AHEAD days: each time not off, and its extra reminders. */
+function wanted() {
+  const now = new Date(), list = [];
+  for (let i = 0; i <= DAYS_AHEAD; i++) {
+    const d = addDays(now, i), t = timesOn(d);
+    for (const [k] of PRAYERS) {
+      const ar = arOn(k, d), mode = S.modes[k];
+      if (mode !== 'off') {
+        let text;
+        if (k === 'fajr') text = `حان وقت صلاة الفجر · ${hm(t.fajr)} — الشروق ${hm(t.sunrise)}`;
+        else if (k === 'sunrise') text = `الشروق الآن · ${hm(t.sunrise)}`;
+        else text = `حان وقت صلاة ${ar} · ${hm(t[k])}`;
+        list.push({ at: t[k], text, ring: mode === 'ring' });
+      }
+      for (const x of S.extras[k] || []) {
+        const when = offTextAr(x.min, k);
+        list.push({ at: plus(t[k], x.min), text: x.note?.trim() ? `${x.note.trim()} · ${when}` : `تذكير: ${when}`, ring: !!x.ring });
+      }
+    }
+  }
+  const end = plus(now, DAYS_AHEAD * 24 * 60);
+  return list.filter(r => r.at > now && r.at < end).sort((a, b) => a.at - b.at);
+}
+
+/** Sets the page's reminders in Llama Chat (replacing its old ones); how many, or null outside it. */
+async function plan() {
+  if (!LC?.reminders) return null;
+  return LC.reminders.replace(wanted());
+}
+
+let planTimer;
+function planSoon(msg) {
+  clearTimeout(planTimer);
+  planTimer = setTimeout(async () => {
+    try {
+      const n = await plan();
+      if (n != null) toast(msg || `Saved · ${n} reminders set for the next ${DAYS_AHEAD} days`);
+    } catch (e) { toast(`Couldn't set the reminders: ${e.message}`); }
+    showStatus();
+  }, 500);
+}
+
+async function showStatus() {
+  const box = $('statusBox'), el = $('status');
+  if (!LC?.reminders) { box.classList.add('warn'); el.textContent = 'Open it from Artifacts in Llama Chat for reminders.'; return; }
+  const mine = LC.reminders.list();
+  const last = mine.length ? new Date(mine[mine.length - 1].at) : null;
+  const w = LC.wake?.status();
+  const parts = [];
+  if (!w) parts.push('Weekly update not set up yet');
+  else if (!w.on) parts.push('Weekly update is off: turn it on from its menu in Artifacts');
+  else parts.push(w.days.length === 1 ? `Updates itself every ${{ mon: 'Monday', tue: 'Tuesday', wed: 'Wednesday', thu: 'Thursday', fri: 'Friday', sat: 'Saturday', sun: 'Sunday' }[w.days[0]]} at ${w.time}` : `Updates itself daily at ${w.time}`);
+  parts.push(mine.length ? `${mine.length} reminders set, until ${fmtDay(last)}` : 'no reminders set');
+  box.classList.toggle('warn', !w?.on || !mine.length);
+  el.textContent = parts.join(' · ');
+}
+
+// ---------- Screen ----------
+let viewOffset = 0; // days from today shown in the list
+
+function render() {
+  const now = new Date(), nx = upcoming(), today = timesOn(now);
+  const vd = addDays(now, viewOffset), t = timesOn(vd), isToday = viewOffset === 0;
+  $('city').textContent = placeName();
+  $('greg').textContent = fmtDay(now);
+  // The Hijri day begins at Maghrib.
+  const afterMaghrib = now >= today.maghrib;
+  $('hijri').textContent = hijriOf(afterMaghrib ? addDays(now, 1) : now);
+  $('hijri').title = afterMaghrib ? 'The new Hijri day began at Maghrib' : '';
+  $('nextLbl').textContent = nx.k === 'sunrise' ? 'Next' : 'Next prayer';
+  $('nextName').textContent = nx.n; $('nextAr').textContent = nx.a; $('nextTime').textContent = hm(nx.at);
+  const mins = Math.max(0, Math.round((nx.at - now) / 60000));
+  $('nextIn').textContent = mins >= 60 ? `in ${Math.floor(mins / 60)} h ${mins % 60} min` : mins ? `in ${mins} min` : 'now';
+
+  const rel = { 0: 'Today', 1: 'Tomorrow', '-1': 'Yesterday' }[viewOffset];
+  $('dayLabel').innerHTML = `${rel || fmtDay(vd, { weekday: 'long' })}${isToday ? '' : '<button class="today" id="backToday">Back to today</button>'}
+    <small>${fmtDay(vd, { weekday: rel ? 'short' : undefined, day: 'numeric', month: 'long' })} · <span class="ar">${esc(hijriOf(vd))}</span></small>`;
+
+  const rows = PRAYERS.map(([k]) => {
+    const past = isToday && t[k] < now;
+    const cls = ['row', isToday && nx.k === k && nx.today ? 'isnext' : '', past ? 'past' : ''].join(' ');
+    const subs = (S.extras[k] || []).map(x => `<div class="sub"><b>${hm(plus(t[k], x.min))}</b><span>${esc(x.note) || 'Reminder'} ${x.ring ? '⏰' : '🔔'}</span><span class="off">${offText(x.min)}</span></div>`);
+    const adj = S.adjust[k] ? `<span class="adj">${S.adjust[k] > 0 ? '+' : ''}${S.adjust[k]} min</span>` : '';
+    return `<div class="${cls}"><div class="n" data-edit="${k}">${nameOn(k, vd)}<span class="ar">${arOn(k, vd)}</span>${adj}<span class="chev">›</span></div>
+      <div class="t">${hm(t[k])}</div>
+      <button class="mode ${S.modes[k]}" data-k="${k}">${MODES[S.modes[k]]}</button>
+      ${subs.length ? `<div class="subs">${subs.join('')}</div>` : ''}</div>`;
+  });
+  // The middle of the night and its last third (shown only, never reminders). Before Fajr, it's the night
+  // we're in (from yesterday's Maghrib), shown above Fajr; otherwise tonight's, after Isha.
+  const inLastNight = isToday && now < today.fajr;
+  const n = nightOn(inLastNight ? addDays(now, -1) : vd);
+  const nightRow = (name, ar, at) => `<div class="row night ${isToday && at < now ? 'past' : ''}"><div class="n">🌙 ${name}<span class="ar">${ar}</span></div>
+    <div class="t">${hm(at)}</div><div class="mode none">${inLastNight ? 'this night' : at.getDate() !== vd.getDate() ? 'after 00:00' : ''}</div></div>`;
+  const night = nightRow('Middle of the night', 'منتصف الليل', n.midnight) + nightRow('Last third begins', 'الثلث الأخير', n.lastThird);
+  $('list').innerHTML = inLastNight ? night + rows.join('') : rows.join('') + night;
+
+  $('source').textContent = t.calculated
+    ? 'Times calculated on the phone (AlAdhan not reached for this day)'
+    : `Times from AlAdhan · ${METHODS[S.method].name} method · updated ${new Date(cache.fetched).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}`;
+  if (editing) renderPrayer();
+}
+const esc = s => String(s || '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+
+let toastTimer;
+function toast(msg) { const el = $('toast'); el.textContent = msg; el.classList.add('on'); clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('on'), 2600); }
+
+$('prevDay').onclick = () => { viewOffset--; render(); };
+$('nextDay').onclick = () => { viewOffset++; render(); };
+$('dayLabel').addEventListener('click', e => { if (e.target.id === 'backToday') { viewOffset = 0; render(); } });
+// Swipe left/right on the list to change day.
+let sx = null;
+$('list').addEventListener('touchstart', e => { sx = e.touches[0].clientX; }, { passive: true });
+$('list').addEventListener('touchend', e => {
+  if (sx == null) return; const dx = e.changedTouches[0].clientX - sx; sx = null;
+  if (Math.abs(dx) > 60) { viewOffset += dx < 0 ? 1 : -1; render(); }
+});
+
+$('list').addEventListener('click', e => {
+  const ed = e.target.closest('[data-edit]'); if (ed) return editPrayer(ed.dataset.edit);
+  const b = e.target.closest('button.mode'); if (!b || !b.dataset.k) return;
+  const k = b.dataset.k; S.modes[k] = NEXT_MODE[S.modes[k]]; saveSettings(); render();
+  planSoon(`${prayerName(k)}: ${{ ring: 'alarm', quiet: 'notification', off: 'off' }[S.modes[k]]} · reminders updated`);
+});
+
+let editing = null;
+const SHEETS = ['sheet', 'psheet', 'msheet', 'qsheet'];
+const sheet = (on, id = 'sheet') => {
+  for (const s of SHEETS) $(s).classList.toggle('on', on && s === id);
+  $('scrim').classList.toggle('on', on);
+  if (!on) { editing = null; stopCompass(); }
+};
+$('openSettings').onclick = () => sheet(true);
+$('scrim').onclick = () => sheet(false);
+
+// ---------- Settings sheet ----------
+async function useMyLocation() {
+  if (!LC?.tool) { toast('Your location is only available in Llama Chat'); return false; }
+  toast('Finding your location…');
+  try {
+    const r = await LC.tool('get_location', {});
+    const m = /latitude\s*(-?[\d.]+)[^\d-]+longitude\s*(-?[\d.]+)/i.exec(r);
+    if (!m) throw new Error('no coordinates');
+    const place = (/Place:\s*([^,.]+)/i.exec(r) || [])[1] || 'My location';
+    S.loc = { lat: +m[1], lng: +m[2], name: place.trim() };
+    S.city = 'here';
+    return true;
+  } catch (e) { toast(`Couldn't get your location: ${e.message}`); return false; }
+}
+function chips(el, items, sel, set) {
+  $(el).innerHTML = items.map(([v, label]) => `<button class="chip ${v == sel ? 'sel' : ''}" data-v="${v}">${label}</button>`).join('');
+  $(el).onclick = async e => {
+    const c = e.target.closest('.chip'); if (!c) return;
+    if ((await set(c.dataset.v)) === false) return;
+    saveSettings();
+    cache = { key: sourceKey(), fetched: 0, days: {} }; browsed = {};
+    renderSheet(); render();
+    toast('Getting the times…');
+    await refresh(); render(); planSoon();
+  };
+}
+function renderSheet() {
+  const here = S.loc ? `📍 ${S.loc.name}` : '📍 My location';
+  chips('cities', [['here', here], ...Object.keys(CITIES).map(c => [c, c])], S.city,
+    v => v === 'here' ? useMyLocation() : (S.city = v));
+  chips('methods', Object.entries(METHODS).map(([k, m]) => [k, m.name]), S.method, v => S.method = v);
+  chips('asrs', [[1, 'Standard'], [2, 'Hanafi']], S.asr, v => S.asr = +v);
+}
+
+// ---------- A prayer's sheet ----------
+function editPrayer(k) { editing = k; renderPrayer(); sheet(true, 'psheet'); }
+function renderPrayer() {
+  const k = editing, vd = addDays(new Date(), viewOffset), t = timesOn(vd)[k], a = S.adjust[k] || 0;
+  $('pTitle').innerHTML = `${nameOn(k, vd)} <span class="ar" style="color:var(--gold)">${arOn(k, vd)}</span> <span style="color:var(--dim);font-weight:400">· ${hm(t)}</span>`;
+  $('pMode').innerHTML = Object.entries(MODES).map(([m, l]) => `<button class="${m} ${S.modes[k] === m ? 'sel' : ''}" data-m="${m}">${l}</button>`).join('');
+  $('pAdj').innerHTML = `<button data-d="-1" aria-label="One minute earlier">−</button>
+    <div class="val">${a ? `${a > 0 ? '+' : ''}${a} min` : 'No change'}<small>${a ? `calculated ${hm(plus(t, -a))} → ${hm(t)}` : `${hm(t)} as calculated`}</small></div>
+    <button data-d="1" aria-label="One minute later">+</button>`;
+  const list = S.extras[k] || [];
+  $('pExtras').innerHTML = list.length ? list.map((x, i) => `<div class="extra" data-i="${i}">
+      <div class="top">
+        <select data-f="min">${OFFSETS.map(o => `<option value="${o}" ${o === x.min ? 'selected' : ''}>${offText(o)}</option>`).join('')}</select>
+        <span class="at">→ ${hm(plus(t, x.min))}</span>
+        <button class="mode ${x.ring ? 'ring' : 'quiet'}" data-f="ring">${x.ring ? MODES.ring : MODES.quiet}</button>
+        <button class="del" data-f="del" aria-label="Remove">✕</button>
+      </div>
+      <input data-f="note" placeholder="What to remind you, e.g. Read Surat Al-Mulk" value="${esc(x.note)}">
+    </div>`).join('') : '<div class="hint" style="text-align:left;margin:4px 0 8px">None yet. For example: an alarm an hour before, or a note to read Quran after.</div>';
+}
+$('pMode').onclick = e => { const b = e.target.closest('[data-m]'); if (!b) return; S.modes[editing] = b.dataset.m; saveSettings(); render(); planSoon(); };
+$('pAdj').onclick = e => {
+  const b = e.target.closest('[data-d]'); if (!b) return;
+  S.adjust[editing] = Math.max(-30, Math.min(30, (S.adjust[editing] || 0) + +b.dataset.d));
+  if (!S.adjust[editing]) delete S.adjust[editing];
+  saveSettings(); render(); planSoon();
+};
+$('pAdd').onclick = () => { (S.extras[editing] ??= []).push({ min: -15, note: '', ring: false }); saveSettings(); render(); $('pExtras').querySelector('.extra:last-child input').focus(); planSoon(); };
+$('pExtras').addEventListener('click', e => {
+  const f = e.target.closest('[data-f]'); if (!f) return;
+  const i = +f.closest('.extra').dataset.i, list = S.extras[editing];
+  if (f.dataset.f === 'ring') list[i].ring = !list[i].ring;
+  else if (f.dataset.f === 'del') list.splice(i, 1);
+  else return;
+  saveSettings(); render(); planSoon();
+});
+$('pExtras').addEventListener('change', e => {
+  const f = e.target.closest('[data-f]'); if (!f) return;
+  const x = S.extras[editing][+f.closest('.extra').dataset.i];
+  if (f.dataset.f === 'min') x.min = +f.value; else if (f.dataset.f === 'note') x.note = f.value.trim();
+  saveSettings(); render(); planSoon();
+});
+
+// ---------- Month sheet ----------
+let monthShown = null;
+async function openMonth() {
+  const vd = addDays(new Date(), viewOffset);
+  monthShown = new Date(vd.getFullYear(), vd.getMonth(), 1);
+  renderMonth(); sheet(true, 'msheet');
+  loadMonth();
+}
+async function loadMonth() {
+  const m = monthShown, last = new Date(m.getFullYear(), m.getMonth() + 1, 0);
+  if (cache.days[dayKey(m)] && cache.days[dayKey(last)] || browsed[dayKey(m)]) return;
+  try {
+    const key = sourceKey(), got = await fetchMonth(m.getFullYear(), m.getMonth() + 1);
+    if (key !== sourceKey()) return;
+    Object.assign(browsed, got);
+    if (monthShown === m) renderMonth();
+  } catch {}
+}
+function renderMonth() {
+  const m = monthShown, now = new Date(), days = new Date(m.getFullYear(), m.getMonth() + 1, 0).getDate();
+  $('mTitle').textContent = m.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
+  let calc = false, html = '<table class="month"><tr><th></th><th>Fajr</th><th>Sunrise</th><th>Dhuhr</th><th>Asr</th><th>Maghrib</th><th>Isha</th></tr>';
+  for (let i = 1; i <= days; i++) {
+    const d = new Date(m.getFullYear(), m.getMonth(), i), t = timesOn(d);
+    if (t.calculated) calc = true;
+    const cls = [dayKey(d) === dayKey(now) ? 'today' : '', isFriday(d) ? 'fri' : '', t.calculated ? 'calc' : ''].join(' ');
+    html += `<tr class="${cls}"><td>${i} <small>${d.toLocaleDateString('en-GB', { weekday: 'short' })}</small></td>${PRAYERS.map(([k]) => `<td>${hm(t[k])}</td>`).join('')}</tr>`;
+  }
+  $('mBody').innerHTML = html + '</table>';
+  $('mNote').textContent = (calc ? 'Grey times are calculated on the phone. ' : '') + 'Fridays in teal: Dhuhr is Jumu\'ah. Your adjustments are included.';
+}
+$('openMonth').onclick = openMonth;
+$('mPrev').onclick = () => { monthShown = new Date(monthShown.getFullYear(), monthShown.getMonth() - 1, 1); renderMonth(); loadMonth(); };
+$('mNext').onclick = () => { monthShown = new Date(monthShown.getFullYear(), monthShown.getMonth() + 1, 1); renderMonth(); loadMonth(); };
+
+// ---------- Qibla ----------
+function qiblaBearing() {
+  const [la1, lo1] = coords(), [la2, lo2] = KAABA, dl = lo2 - lo1;
+  return fix(atan2(sin(dl) * cos(la2), cos(la1) * sin(la2) - sin(la1) * cos(la2) * cos(dl)), 360);
+}
+const compassName = b => ['north', 'north-northeast', 'northeast', 'east-northeast', 'east', 'east-southeast', 'southeast', 'south-southeast',
+  'south', 'south-southwest', 'southwest', 'west-southwest', 'west', 'west-northwest', 'northwest', 'north-northwest'][Math.round(b / 22.5) % 16];
+let compassOn = false, gotHeading = false;
+function onOrient(e) {
+  let heading = e.webkitCompassHeading ?? (e.absolute || e.type === 'deviceorientationabsolute' ? 360 - e.alpha : null);
+  if (heading == null || isNaN(heading)) return;
+  gotHeading = true;
+  const q = qiblaBearing();
+  $('qRose').style.transform = `rotate(${-heading}deg)`;
+  $('qNeedle').style.transform = `rotate(${q - heading}deg)`;
+  const off = ((q - heading + 540) % 360) - 180;
+  $('qNote').textContent = Math.abs(off) < 5 ? '✅ You are facing the Qibla.' : `Turn ${off > 0 ? 'right' : 'left'} ${Math.round(Math.abs(off))}°. Hold the phone flat, away from metal.`;
+}
+function startCompass() {
+  if (compassOn) return; compassOn = true; gotHeading = false;
+  window.addEventListener('deviceorientationabsolute', onOrient);
+  window.addEventListener('deviceorientation', onOrient);
+  setTimeout(() => {
+    if (compassOn && !gotHeading) $('qNote').textContent = 'No compass on this screen: turn until the N on the dial points north, then face the arrow.';
+  }, 1500);
+}
+function stopCompass() {
+  compassOn = false;
+  window.removeEventListener('deviceorientationabsolute', onOrient);
+  window.removeEventListener('deviceorientation', onOrient);
+}
+$('openQibla').onclick = async () => {
+  const q = qiblaBearing();
+  $('qDeg').innerHTML = `${Math.round(q)}° <small>from north, ${compassName(q)}</small>`;
+  $('qRose').style.transform = ''; $('qNeedle').style.transform = `rotate(${q}deg)`;
+  $('qNote').textContent = `From ${placeName()}. Looking for the compass…`;
+  sheet(true, 'qsheet');
+  try { if (typeof DeviceOrientationEvent?.requestPermission === 'function') await DeviceOrientationEvent.requestPermission(); } catch {}
+  startCompass();
+};
+
+// ---------- Start, and the weekly wake ----------
+async function boot() {
+  render(); renderSheet();
+  if (LC?.onWake) {
+    LC.onWake(async () => {
+      const fresh = await refresh();
+      const n = await plan();
+      return `${n} reminders planned, times ${fresh ? 'from AlAdhan' : cache.fetched ? 'kept from AlAdhan' : 'calculated'}`;
+    });
+  }
+  if (LC?.hidden) return; // woken: onWake does the rest
+  const fresh = await refresh();
+  render();
+  try { await plan(); } catch (e) { toast(`Couldn't set the reminders: ${e.message}`); }
+  if (LC?.wake) { try { await LC.wake.weekly('sun', '01:00'); } catch {} }
+  showStatus();
+  if (!fresh && !cache.fetched) toast('No internet: times are calculated on the phone for now');
+}
+boot();
+setInterval(() => { if (!document.querySelector('.sheet.on input:focus, .sheet.on select:focus')) render(); }, 30000);
+</script>
+</body>
+</html>
