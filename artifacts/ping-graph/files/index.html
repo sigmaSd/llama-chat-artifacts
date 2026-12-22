@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ping</title>
+<style>
+:root{--bg:#f5f6f8;--card:#fff;--text:#15181d;--dim:#626b78;--line:#dfe3e8;--accent:#1769e0;--good:#14804a;--mid:#a86200;--bad:#cc2f2f}
+@media (prefers-color-scheme:dark){:root{--bg:#101215;--card:#1a1d22;--text:#eceef1;--dim:#98a1ae;--line:#2c3138;--accent:#6ba6ff;--good:#45c885;--mid:#f0b03f;--bad:#ff6f6f}}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--text);font:16px/1.4 system-ui,sans-serif;display:flex;flex-direction:column;gap:12px;padding:calc(16px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom))}
+button,select,input{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:0 14px}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.row{display:flex;gap:8px}
+.row select{flex:1;min-width:0}
+#custom[hidden]{display:none}
+#custom input{flex:1;min-width:0}
+#now{font-size:64px;font-weight:650;line-height:1;font-variant-numeric:tabular-nums}
+#now small{font-size:22px;font-weight:500;color:var(--dim);margin-left:6px}
+#status{color:var(--dim);font-size:14px;min-height:20px;margin-top:6px;overflow-wrap:anywhere}
+#graph{flex:1;min-height:220px;background:var(--card);border:1px solid var(--line);border-radius:14px;position:relative;overflow:hidden}
+canvas{position:absolute;inset:0;width:100%;height:100%}
+#windows button{flex:1}
+#windows button[aria-pressed=true]{border-color:var(--accent);color:var(--accent);font-weight:600}
+#stats{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin:0;text-align:center}
+#stats dt{font-size:13px;color:var(--dim)}
+#stats dd{margin:0;font-size:18px;font-weight:600;font-variant-numeric:tabular-nums}
+</style>
+</head>
+<body>
+<div class="row">
+  <select id="host" aria-label="What to ping">
+    <option value="1.1.1.1">Cloudflare (1.1.1.1)</option>
+    <option value="8.8.8.8">Google (8.8.8.8)</option>
+    <option value="custom">Other address…</option>
+  </select>
+  <button id="toggle">Pause</button>
+</div>
+<form id="custom" class="row" hidden>
+  <input id="address" aria-label="Address to ping" placeholder="192.168.1.1 or example.com" autocapitalize="off" autocorrect="off" spellcheck="false">
+  <button>Ping</button>
+</form>
+<div>
+  <div id="now">–</div>
+  <div id="status"></div>
+</div>
+<div id="graph"><canvas id="c" role="img" aria-label="Graph of ping over time"></canvas></div>
+<div id="windows" class="row">
+  <button data-min="1">1 min</button><button data-min="5">5 min</button><button data-min="15">15 min</button>
+</div>
+<dl id="stats">
+  <div><dt>Min</dt><dd id="min">–</dd></div>
+  <div><dt>Average</dt><dd id="avg">–</dd></div>
+  <div><dt>Max</dt><dd id="max">–</dd></div>
+  <div><dt>Jitter</dt><dd id="jit">–</dd></div>
+  <div><dt>Lost</dt><dd id="lost">–</dd></div>
+</dl>
+<script>
+const $ = id => document.getElementById(id);
+const EVERY = 1000, KEEP = 15 * 60000, BREAK = 6000;
+let points = [];            // {t, ms} with ms null when no answer came
+let running = true, run = 0, timer = 0;
+let host = localStorage.getItem('host') || '1.1.1.1';
+let minutes = Number(localStorage.getItem('minutes')) || 1;
+
+const css = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+const level = ms => ms < 60 ? '--good' : ms < 120 ? '--mid' : '--bad';
+const show = ms => ms < 10 ? ms.toFixed(1) : String(Math.round(ms));
+
+function parse(text) {
+  const answered = text.match(/answered (\d+) of (\d+)/);
+  const times = text.match(/Times in ms:\s*(\d+(?:\.\d+)?)/);
+  if (times) return Number(times[1]);
+  if (/^No answer/i.test(text) || answered && Number(answered[1]) === 0) return null;
+  throw new Error(text);
+}
+
+async function tick(mine) {
+  const started = Date.now();
+  let ms = null, note = 'Pinging ' + host + ' every second';
+  try {
+    ms = parse(String(await llamachat.tool('ping', {host, count: 1})));
+    if (ms === null) note = 'No answer from ' + host;
+  } catch (e) {
+    note = 'Ping failed: ' + String(e && e.message || e).replace(/^(Error: )?Failed: /, '');
+  }
+  if (mine !== run) return;   // paused or another address since
+  points.push({t: Date.now(), ms});
+  points = points.filter(p => p.t > Date.now() - KEEP);
+  $('now').innerHTML = ms === null ? 'Lost' : show(ms) + '<small>ms</small>';
+  $('now').style.color = `var(${ms === null ? '--bad' : level(ms)})`;
+  $('status').textContent = note;
+  stats(); draw();
+  timer = setTimeout(() => tick(mine), Math.max(50, EVERY - (Date.now() - started)));
+}
+
+function start() {
+  clearTimeout(timer);
+  running = true; run++;
+  $('toggle').textContent = 'Pause';
+  $('status').textContent = 'Pinging ' + host + '…';
+  tick(run);
+}
+function pause() {
+  clearTimeout(timer);
+  running = false; run++;
+  $('toggle').textContent = 'Resume';
+  $('status').textContent = 'Paused';
+}
+
+const visible = () => points.filter(p => p.t >= Date.now() - minutes * 60000);
+
+function stats() {
+  const all = visible(), ok = all.filter(p => p.ms !== null).map(p => p.ms);
+  const put = (id, v) => $(id).textContent = v;
+  if (ok.length) {
+    put('min', show(Math.min(...ok)));
+    put('avg', show(ok.reduce((a, b) => a + b, 0) / ok.length));
+    put('max', show(Math.max(...ok)));
+  } else ['min', 'avg', 'max'].forEach(id => put(id, '–'));
+  let sum = 0;
+  for (let i = 1; i < ok.length; i++) sum += Math.abs(ok[i] - ok[i - 1]);
+  put('jit', ok.length > 1 ? show(sum / (ok.length - 1)) : '–');
+  const share = all.length ? 100 * (all.length - ok.length) / all.length : 0;
+  put('lost', all.length ? (share > 0 && share < 10 ? share.toFixed(1) : Math.round(share)) + '%' : '–');
+}
+
+function draw() {
+  const c = $('c'), w = c.clientWidth, h = c.clientHeight, d = devicePixelRatio || 1;
+  if (!w || !h) return;
+  if (c.width !== Math.round(w * d) || c.height !== Math.round(h * d)) {
+    c.width = Math.round(w * d); c.height = Math.round(h * d);
+  }
+  const g = c.getContext('2d');
+  g.setTransform(d, 0, 0, d, 0, 0);
+  g.clearRect(0, 0, w, h);
+  const L = 44, R = 14, T = 26, B = 28, now = Date.now(), span = minutes * 60000;
+  const pts = visible();
+  const top = Math.max(20, ...pts.map(p => p.ms || 0)) * 1.15;
+  const step = [5, 10, 20, 25, 50, 100, 200, 250, 500, 1000, 2000, 5000].find(s => top / s <= 5) || 10000;
+  const max = Math.ceil(top / step) * step;
+  const x = t => L + (w - L - R) * (1 - (now - t) / span);
+  const y = ms => T + (h - T - B) * (1 - ms / max);
+
+  g.font = '12px system-ui, sans-serif';
+  g.fillStyle = css('--dim'); g.strokeStyle = css('--line'); g.lineWidth = 1;
+  g.textBaseline = 'middle'; g.textAlign = 'right';
+  for (let v = 0; v <= max; v += step) {
+    g.beginPath(); g.moveTo(L, y(v)); g.lineTo(w - R, y(v)); g.stroke();
+    g.fillText(v, L - 8, y(v));
+  }
+  g.textAlign = 'left'; g.fillText('ms', 12, 12);
+  g.fillText(minutes + ' min ago', L, h - 13);
+  g.textAlign = 'right'; g.fillText('now', w - R, h - 13);
+
+  g.strokeStyle = css('--accent'); g.lineWidth = 2; g.lineJoin = 'round';
+  g.beginPath();
+  let last = null;
+  for (const p of pts) {
+    if (p.ms === null) { last = null; continue; }
+    if (last && p.t - last.t < BREAK) g.lineTo(x(p.t), y(p.ms)); else g.moveTo(x(p.t), y(p.ms));
+    last = p;
+  }
+  g.stroke();
+
+  g.strokeStyle = css('--bad');
+  g.beginPath();
+  for (const p of pts) if (p.ms === null) { g.moveTo(x(p.t), y(0)); g.lineTo(x(p.t), y(0) - 14); }
+  g.stroke();
+
+  const end = pts[pts.length - 1];
+  if (end && end.ms !== null) {
+    g.fillStyle = css('--accent');
+    g.beginPath(); g.arc(x(end.t), y(end.ms), 4, 0, 7); g.fill();
+  }
+}
+
+function setHost(h) {
+  host = h;
+  localStorage.setItem('host', h);
+  points = [];
+  $('now').textContent = '–'; $('now').style.color = '';
+  stats(); draw(); start();
+}
+function setWindow(m) {
+  minutes = m;
+  localStorage.setItem('minutes', m);
+  document.querySelectorAll('#windows button').forEach(b => b.setAttribute('aria-pressed', Number(b.dataset.min) === m));
+  stats(); draw();
+}
+
+$('toggle').onclick = () => running ? pause() : start();
+$('host').onchange = e => {
+  const custom = e.target.value === 'custom';
+  $('custom').hidden = !custom;
+  if (custom) $('address').focus(); else setHost(e.target.value);
+};
+$('custom').onsubmit = e => {
+  e.preventDefault();
+  const h = $('address').value.trim().replace(/^https?:\/\//i, '').replace(/[\/?#].*$/, '');
+  if (!h) return;
+  $('address').value = h; $('address').blur();
+  setHost(h);
+};
+document.querySelectorAll('#windows button').forEach(b => b.onclick = () => setWindow(Number(b.dataset.min)));
+addEventListener('resize', draw);
+setInterval(() => { if (running && !document.hidden) draw(); }, 250);
+
+if ([...$('host').options].some(o => o.value === host)) $('host').value = host;
+else { $('host').value = 'custom'; $('custom').hidden = false; $('address').value = host; }
+setWindow(minutes);
+start();
+</script>
+</body>
+</html>

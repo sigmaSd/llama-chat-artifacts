@@ -1,0 +1,23 @@
+{
+  "slug": "ping-graph",
+  "name": "Ping Graph",
+  "icon": "📶",
+  "color": "#1769e0",
+  "description": "Pings Cloudflare, Google or any address you type about once a second and draws the times on a live graph, with lost pings marked in red. Shows the current ping plus the lowest, average, highest, jitter and share lost over the last 1, 5 or 15 minutes. Nothing is recorded: the graph starts fresh each time you open it.",
+  "category": "Tools",
+  "changes": "",
+  "author": "sigmaSd",
+  "authorId": 22427111,
+  "version": 1,
+  "updated": "2026-12-22",
+  "license": "MIT",
+  "page": "index.html",
+  "folder": "ping-graph",
+  "sites": [],
+  "uses": [
+    "the ping tool"
+  ],
+  "screenshots": [
+    "1.jpg"
+  ]
+}
