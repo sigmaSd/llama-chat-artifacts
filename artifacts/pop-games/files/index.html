@@ -1,0 +1,1210 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#8fd3ff">
+<title>Pop Games</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+html,body{height:100%;overflow:hidden;overscroll-behavior:none;touch-action:none;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+body{background:linear-gradient(#8fd3ff,#d6f1ff 65%,#d9f99d)}
+button{font:inherit;border:0;background:none;color:inherit;cursor:pointer}
+.screen{position:fixed;inset:0;display:none}
+.screen.on{display:block}
+
+/* Home */
+#home .tiles{position:absolute;inset:0;display:grid;grid-template-columns:repeat(3,1fr);gap:5vmin 4vmin;padding:16vmin 5vmin 6vmin;align-content:center;justify-items:center}
+@media (orientation:landscape){#home .tiles{grid-template-columns:repeat(3,1fr);padding:14vmin 10vmin 6vmin}}
+#home .tiles{pointer-events:none}
+.ar-font{font-family:"Noto Naskh Arabic","Amiri",serif;font-weight:700}
+.tile{pointer-events:auto;width:100%;max-width:20vh;aspect-ratio:1;border-radius:10vmin;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1vmin;font-size:min(14vmin,11vh);line-height:1;box-shadow:0 2.2vmin 0 rgba(0,0,0,.13);transition:transform .12s}
+.tile small{font-size:.32em;font-weight:800;color:#0007;letter-spacing:.08em}
+.tile:active{transform:scale(.93)}
+.tile .row2{display:flex;align-items:flex-end;gap:.06em}
+.tile svg{width:.85em;height:.85em}
+.tile small svg{width:1em;height:1em;vertical-align:middle}
+.cloud{position:absolute;font-size:12vmin;opacity:.85;pointer-events:none;animation:drift 40s linear infinite}
+@keyframes drift{from{transform:translateX(-30vw)}to{transform:translateX(130vw)}}
+
+/* Hold buttons: a quick tap does nothing, so small hands don't leave by accident */
+.hold{position:absolute;top:max(3vmin,env(safe-area-inset-top));width:15vmin;height:15vmin;max-width:72px;max-height:72px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:min(7vmin,34px);background:#ffffff8c;z-index:20}
+.hold svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
+.hold circle{fill:none;stroke:#2563eb;stroke-width:7;stroke-dasharray:289;stroke-dashoffset:289}
+.hold.holding circle{stroke-dashoffset:0;transition:stroke-dashoffset var(--hold) linear}
+.hold.nudge{animation:nudge .35s}
+@keyframes nudge{25%{transform:rotate(-12deg)}75%{transform:rotate(12deg)}}
+#gear{right:3vmin}
+#gear>svg,#gear>span{opacity:.55}
+.tip{position:absolute;top:110%;white-space:nowrap;font-size:14px;font-weight:600;background:#0f172acc;color:#fff;padding:6px 10px;border-radius:10px;pointer-events:none;opacity:0;transition:opacity .2s}
+#back .tip{left:0}
+#gear .tip{right:0}
+.tip.on{opacity:1}
+#back{left:3vmin}
+.hint{position:absolute;right:3vmin;top:calc(max(3vmin,env(safe-area-inset-top)) + min(17vmin,80px));font-size:13px;color:#0009;text-align:right;max-width:46vw;pointer-events:none}
+
+/* Play */
+#stage{position:absolute;inset:0;overflow:hidden}
+.bubble,.balloon{position:absolute;left:0;top:0;will-change:transform}
+.bubble{border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:900;text-shadow:0 .05em .12em #0005;
+  background:radial-gradient(circle at 30% 28%,#fffc 0 9%,transparent 10%),radial-gradient(circle at 50% 55%,color-mix(in srgb,var(--c) 45%,transparent),var(--c) 92%);
+  box-shadow:inset 0 0 1.2em #fff8,0 .4em 1em #0002}
+.balloon .body{position:absolute;inset:0;border-radius:50% 50% 50% 50%/46% 46% 54% 54%;
+  background:radial-gradient(ellipse at 33% 27%,#ffffffc0 0 7%,transparent 8%),radial-gradient(circle at 42% 38%,color-mix(in srgb,var(--c) 65%,white),var(--c) 58%,color-mix(in srgb,var(--c) 72%,black));
+  box-shadow:0 .5em 1em #0002}
+.balloon::before{content:"";position:absolute;left:50%;top:98%;width:14%;height:7%;transform:translateX(-50%);background:color-mix(in srgb,var(--c) 75%,black);clip-path:polygon(50% 0,100% 100%,0 100%)}
+.balloon::after{content:"";position:absolute;left:50%;top:104%;width:2px;height:55%;background:#0004}
+.countbox{position:absolute;inset:0;display:flex;flex-wrap:wrap;align-content:center;justify-content:center;gap:4vmin;padding:max(18vmin,8vh) 6vmin 22vh}
+.item{position:relative;line-height:1;transition:transform .2s cubic-bezier(.3,1.6,.5,1),filter .2s}
+.item.done{transform:scale(1.12)}
+.item .badge{position:absolute;right:-.12em;top:-.12em;width:.5em;height:.5em;border-radius:50%;background:#2563eb;color:#fff;font-size:.62em;font-weight:900;display:flex;align-items:center;justify-content:center;box-shadow:0 .05em .1em #0004;transform:scale(0);transition:transform .25s cubic-bezier(.3,1.8,.5,1)}
+.item .badge span{font-size:.62em}
+.item.done .badge{transform:scale(1)}
+.shape{position:absolute;left:0;top:0;will-change:transform}
+.shape svg{width:100%;height:100%;overflow:visible;filter:drop-shadow(0 .4em .6em #0002)}
+.sizebox{position:absolute;inset:0;display:flex;align-items:flex-end;justify-content:space-evenly;padding:0 3vmin 26vh}
+.ground{position:absolute;left:0;right:0;bottom:0;height:26vh;background:linear-gradient(#bef264,#86efac);border-top:1vmin solid #a3e635}
+.total{position:absolute;left:50%;bottom:max(3vh,env(safe-area-inset-bottom));transform:translateX(-50%);background:#fffffff0;border-radius:6vmin;padding:2vmin 6vmin;display:flex;align-items:center;gap:4vmin;box-shadow:0 1.5vmin 0 #0001;z-index:5}
+.total b{font-size:16vmin;font-weight:900;color:#2563eb;line-height:1}
+.total .dots{display:grid;gap:1.6vmin}
+.total .dots i{width:5.5vmin;height:5.5vmin;border-radius:50%;background:#f97316}
+.bowl{position:absolute;left:50%;top:20%;transform:translateX(-50%);width:min(64vmin,42vh);aspect-ratio:1;border-radius:50%;background:#fff;border:2.4vmin solid #fff;box-shadow:inset 0 0 0 1vmin #e2e8f0,0 2vmin 0 #0002;overflow:hidden}
+.paint{position:absolute;inset:0;border-radius:50%;transform:scale(0);transition:transform .5s cubic-bezier(.3,1.5,.5,1),background-color .7s}
+.paint.full{transform:scale(1)}
+.paint::after{content:"";position:absolute;left:18%;top:14%;width:28%;height:18%;border-radius:50%;background:#ffffff70;transform:rotate(-25deg)}
+.pots{position:absolute;left:0;right:0;bottom:max(7vh,env(safe-area-inset-bottom));display:flex;justify-content:space-evenly}
+.pot{width:min(25vmin,17vh);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 34% 30%,#fffa 0 9%,transparent 10%),var(--c);box-shadow:0 1.6vmin 0 color-mix(in srgb,var(--c) 70%,black);transition:transform .1s}
+.pot:active{transform:translateY(1vmin) scale(.95)}
+/* Tilt: --tx goes from -1 (tipped left) to 1 (tipped right) */
+.tile{translate:calc(var(--tx,0) * 2.5vmin) 0;transition:transform .12s,translate .3s ease-out}
+.countbox .item{translate:calc(var(--tx,0) * 6vmin) 0;transition:transform .2s cubic-bezier(.3,1.6,.5,1),filter .2s,translate .3s ease-out}
+.sizebox .item{translate:calc(var(--tx,0) * var(--roll,6) * 1vmin) 0;rotate:calc(var(--tx,0) * var(--roll,6) * 7deg);transition:translate .35s ease-out,rotate .35s ease-out}
+.bowl{rotate:calc(var(--tx,0) * -10deg);transition:rotate .3s ease-out}
+.paint::after{translate:calc(var(--tx,0) * 60%) 0;transition:translate .3s ease-out}
+.spark{position:fixed;left:0;top:0;border-radius:50%;pointer-events:none;z-index:50}
+
+/* Shape puzzle */
+.board{position:absolute;left:3vmin;right:3vmin;top:14%;height:40%;border-radius:8vmin;background:#ffffff66;box-shadow:inset 0 0 0 .8vmin #ffffff80}
+.hole,.piece{position:absolute;left:0;top:0}
+.hole svg,.piece svg{display:block;width:100%;height:100%;overflow:visible}
+.piece{z-index:3;touch-action:none;will-change:transform;filter:drop-shadow(0 .5em .5em #0003);transition:transform .35s cubic-bezier(.3,1.3,.5,1),scale .15s}
+.piece.held{z-index:4;scale:1.12;transition:scale .15s}
+.piece.placed{z-index:2;filter:none}
+
+/* Finger paint */
+.paper{position:absolute;inset:0;background:#fffdf7}
+.canvas{position:absolute;left:0;top:0;touch-action:none}
+.canvas.gone{pointer-events:none}
+.palette{position:absolute;left:50%;bottom:max(3vmin,env(safe-area-inset-bottom));transform:translateX(-50%);display:grid;grid-template-columns:repeat(4,auto);gap:3vmin;padding:3vmin;border-radius:9vmin;background:#e2e8f0e6;z-index:5}
+@media (orientation:landscape){.palette{grid-template-columns:repeat(8,auto)}}
+.well{width:min(16vmin,76px);aspect-ratio:1;border-radius:50%;background:var(--c);display:flex;align-items:center;justify-content:center;font-size:min(9vmin,42px);line-height:1;box-shadow:0 .8vmin 0 #0002;transition:transform .15s,box-shadow .15s}
+.well.on{transform:scale(1.1);box-shadow:0 0 0 1vmin #fff,0 0 0 1.7vmin #334155}
+
+/* Letters */
+.bubble.letter{font-family:"Noto Naskh Arabic","Amiri",serif;font-weight:700;line-height:1;padding-bottom:.14em}
+
+/* Surprises */
+.cloud{pointer-events:auto;cursor:pointer}
+.gift{position:absolute;left:0;top:0;z-index:6;display:flex;align-items:center;justify-content:center;line-height:1;will-change:transform;filter:drop-shadow(0 0 .2em #fde047) drop-shadow(0 0 .45em #fbbf24)}
+.gift span{display:block;animation:giftWiggle 1.2s ease-in-out infinite}
+@keyframes giftWiggle{0%,60%,100%{rotate:0deg;scale:1}70%{rotate:-12deg;scale:1.1}80%{rotate:12deg;scale:1.1}90%{rotate:-6deg;scale:1}}
+/* Inside the play screen, under its home button, so that one always works */
+.reveal{position:absolute;inset:0;z-index:15;display:flex;align-items:center;justify-content:center;overflow:hidden;background:#0003}
+.reveal .rays{position:absolute;width:250vmax;height:250vmax;background:repeating-conic-gradient(#fff8 0 10deg,#fff0 10deg 20deg);animation:spin 14s linear infinite;-webkit-mask:radial-gradient(circle,#000 8%,transparent 40%);mask:radial-gradient(circle,#000 8%,transparent 40%)}
+@keyframes spin{to{rotate:360deg}}
+.reveal .friend{position:relative;font-size:min(55vmin,40vh);line-height:1}
+#book{left:3vmin;font-size:min(8vmin,38px)}
+#book b{position:absolute;right:-4px;bottom:-4px;min-width:24px;height:24px;border-radius:12px;background:#ef4444;color:#fff;font-size:13px;display:flex;align-items:center;justify-content:center;padding:0 6px}
+#stBack{left:3vmin}
+#stickers{background:linear-gradient(#fef3c7,#fde68a)}
+#stickers .grid{position:absolute;inset:0;display:grid;grid-template-columns:repeat(3,1fr);gap:4vmin;padding:20vmin 6vmin 6vmin;align-content:center;justify-items:center}
+@media (orientation:landscape){#stickers .grid{grid-template-columns:repeat(5,1fr);padding:18vmin 8vmin 4vmin}}
+.sticker{position:relative;width:100%;max-width:18vh;aspect-ratio:1;border-radius:6vmin;background:#fff;box-shadow:0 1.2vmin 0 #0001;display:flex;align-items:center;justify-content:center;font-size:min(13vmin,10vh);line-height:1}
+.sticker span{display:block}
+.sticker.no{background:#ffffff80;box-shadow:none}
+.sticker.no span{filter:brightness(0);opacity:.13}
+.sticker b{position:absolute;right:8%;bottom:6%;font-size:14px;color:#92400e}
+
+/* Parent corner */
+#parent{background:#f8fafc;color:#0f172a;overflow-y:auto;touch-action:pan-y;user-select:text;-webkit-user-select:text}
+#parent .wrap{max-width:640px;margin:0 auto;padding:max(16px,env(safe-area-inset-top)) 16px 48px}
+#parent header{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+#parent h1{font-size:22px}
+#parent h2{font-size:15px;margin:22px 0 8px;color:#475569;text-transform:uppercase;letter-spacing:.06em}
+#parent p.note{font-size:14px;color:#475569;line-height:1.45}
+#groups p.note{margin-bottom:8px}
+.btn{padding:10px 16px;border-radius:999px;background:#e2e8f0;font-weight:600;font-size:15px}
+.btn.primary{background:#2563eb;color:#fff}
+.btn.rec{background:#fee2e2;color:#b91c1c}
+.btn:disabled{opacity:.4}
+.rows{display:flex;flex-direction:column;gap:8px}
+.row{display:flex;align-items:center;gap:10px;background:#fff;border-radius:16px;padding:8px 10px;box-shadow:0 1px 2px #0001}
+.row .mark{width:44px;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:22px;flex:none;background:#e0f2fe;color:#0369a1}
+.row .word{flex:1;min-width:0}
+.row .ar{font-size:24px;font-family:"Noto Naskh Arabic","Amiri",serif;direction:rtl;text-align:left;line-height:1.3}
+.row .state{font-size:12px;color:#64748b}
+.row .state.ok{color:#15803d}
+.row .acts{display:flex;gap:6px;flex:none}
+.icon{width:42px;height:42px;border-radius:50%;background:#f1f5f9;font-size:18px;display:flex;align-items:center;justify-content:center}
+.icon.rec{background:#fee2e2;color:#dc2626}
+.icon:disabled{opacity:.3}
+.level{height:8px;border-radius:4px;background:#e2e8f0;overflow:hidden;margin-top:4px}
+.level i{display:block;height:100%;width:0;background:#22c55e;transition:width .05s}
+.set{display:flex;align-items:center;justify-content:space-between;gap:12px;background:#fff;border-radius:16px;padding:12px 14px;margin-bottom:8px;box-shadow:0 1px 2px #0001;font-size:15px}
+.seg{display:flex;background:#f1f5f9;border-radius:999px;padding:3px;flex:none}
+.seg button{padding:6px 12px;border-radius:999px;font-size:14px;font-weight:600;color:#475569}
+.seg button.on{background:#fff;color:#0f172a;box-shadow:0 1px 2px #0002}
+
+/* Guided recording */
+#guide{position:fixed;inset:0;background:#0f172aee;color:#fff;display:none;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;z-index:60;text-align:center}
+#guide.on{display:flex}
+#guide .big{font-size:96px;font-weight:900;line-height:1}
+#guide .ar{font-size:48px;font-family:"Noto Naskh Arabic","Amiri",serif;direction:rtl}
+#guide .say{font-size:18px;color:#cbd5e1;min-height:1.5em}
+#guide .level{width:min(320px,80vw);height:12px;background:#334155}
+#guide .acts{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+#guide .btn{background:#334155;color:#fff}
+#guide .btn.primary{background:#2563eb}
+</style>
+</head>
+<body>
+
+<section id="home" class="screen on">
+  <div class="cloud" style="top:6vh;animation-delay:-8s">☁️</div>
+  <div class="cloud" style="top:20vh;animation-delay:-27s;animation-duration:55s">☁️</div>
+  <div class="tiles">
+    <button class="tile" style="background:#fde68a" data-game="bubbles">🫧<small>1 2 3</small></button>
+    <button class="tile" style="background:#a5f3fc" data-game="letters"><span class="ar-font">أ</span><small class="ar-font" style="letter-spacing:.1em">ب ت ث</small></button>
+    <button class="tile" style="background:#bbf7d0" data-game="count">🍎<small>• • •</small></button>
+    <button class="tile" style="background:#fbcfe8" data-game="colors">🎈<small style="letter-spacing:0"><b style="color:#ef4444">●</b><b style="color:#3b82f6">●</b><b style="color:#facc15">●</b></small></button>
+    <button class="tile" style="background:#c7d2fe" data-game="shapes" id="shapesTile"></button>
+    <button class="tile" style="background:#fed7aa" data-game="sizes"><span class="row2"><span>⚽</span><span style="font-size:.45em">⚽</span></span></button>
+    <button class="tile" style="background:#e9d5ff" data-game="mixing">🎨<small style="letter-spacing:0"><b style="color:#ef4444">●</b>+<b style="color:#facc15">●</b>=<b style="color:#f97316">●</b></small></button>
+    <button class="tile" style="background:#fecaca" data-game="puzzle">🧩<small style="letter-spacing:0"><b style="color:#3b82f6">■</b> <b style="color:#22c55e">▲</b></small></button>
+    <button class="tile" style="background:#fffdf7" data-game="paint">🖍️<small style="letter-spacing:0"><b style="color:#ef4444">~</b><b style="color:#22c55e">~</b><b style="color:#3b82f6">~</b></small></button>
+  </div>
+  <div id="gear" class="hold" aria-label="Parents: hold for settings"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="46"/></svg><span>⚙️</span></div>
+  <button id="book" class="hold" aria-label="Stickers">📒<b id="bookN"></b></button>
+  <div class="hint" id="hint">Parents: hold ⚙️ to record your voice</div>
+</section>
+
+<section id="play" class="screen">
+  <div id="stage"></div>
+  <button id="back" class="hold" aria-label="Home">🏠</button>
+</section>
+
+<section id="stickers" class="screen">
+  <div class="grid" id="stGrid"></div>
+  <button id="stBack" class="hold" aria-label="Home">🏠</button>
+</section>
+
+<section id="parent" class="screen">
+  <div class="wrap">
+    <header><h1>Parent corner</h1><button class="btn primary" id="closeParent">Done</button></header>
+    <p class="note">Record each word in your own voice: tap ●, say the word, and it stops by itself when you stop talking. Silence before and after is cut, and the volume is evened out. Words you haven't recorded use the setting below.</p>
+    <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">
+      <button class="btn rec" id="recordAll">● Record the missing words</button>
+    </div>
+    <div id="groups"></div>
+    <h2>Settings</h2><div id="settings"></div>
+  </div>
+</section>
+
+<svg width="0" height="0" style="position:absolute"><defs><linearGradient id="shine" x1="0" y1="0" x2=".6" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".55" stop-color="#fff" stop-opacity="0"/></linearGradient></defs></svg>
+<div id="guide">
+  <div class="big" id="gBig"></div>
+  <div class="ar" id="gAr"></div>
+  <div class="say" id="gSay"></div>
+  <div class="level"><i id="gLevel"></i></div>
+  <div class="acts" id="gActs"></div>
+</div>
+
+<script>
+"use strict";
+const $ = s => document.querySelector(s);
+const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
+const pick = a => a[Math.floor(Math.random() * a.length)];
+
+// ---------- Words ----------
+// Fully voweled, for the phone's voice when a word isn't recorded.
+const NUM_AR = ["", "وَاحِد", "اِثْنَان", "ثَلَاثَة", "أَرْبَعَة", "خَمْسَة", "سِتَّة", "سَبْعَة", "ثَمَانِيَة", "تِسْعَة", "عَشَرَة"];
+const COLORS = [
+  { k: "red", ar: "أَحْمَر", c: "#ef4444", en: "red" },
+  { k: "blue", ar: "أَزْرَق", c: "#3b82f6", en: "blue" },
+  { k: "yellow", ar: "أَصْفَر", c: "#facc15", en: "yellow" },
+  { k: "green", ar: "أَخْضَر", c: "#22c55e", en: "green" },
+  { k: "orange", ar: "بُرْتُقَالِيّ", c: "#f97316", en: "orange" },
+  { k: "purple", ar: "بَنَفْسَجِيّ", c: "#a855f7", en: "purple" },
+];
+const SHAPES = [
+  { k: "circle", ar: "دَائِرَة" }, { k: "square", ar: "مُرَبَّع" }, { k: "triangle", ar: "مُثَلَّث" },
+  { k: "star", ar: "نَجْمَة" }, { k: "heart", ar: "قَلْب" },
+];
+const SIZES = [{ k: "big", ar: "كَبِير" }, { k: "small", ar: "صَغِير" }];
+// The letter as written alone, and its name.
+const LETTERS = [["أ", "أَلِف"], ["ب", "بَاء"], ["ت", "تَاء"], ["ث", "ثَاء"], ["ج", "جِيم"], ["ح", "حَاء"], ["خ", "خَاء"],
+  ["د", "دَال"], ["ذ", "ذَال"], ["ر", "رَاء"], ["ز", "زَاي"], ["س", "سِين"], ["ش", "شِين"], ["ص", "صَاد"],
+  ["ض", "ضَاد"], ["ط", "طَاء"], ["ظ", "ظَاء"], ["ع", "عَيْن"], ["غ", "غَيْن"], ["ف", "فَاء"], ["ق", "قَاف"],
+  ["ك", "كَاف"], ["ل", "لَام"], ["م", "مِيم"], ["ن", "نُون"], ["ه", "هَاء"], ["و", "وَاو"], ["ي", "يَاء"]];
+// Who can come out of a surprise gift.
+const FRIENDS = [
+  { k: "lion", e: "🦁", ar: "أَسَد" }, { k: "elephant", e: "🐘", ar: "فِيل" }, { k: "giraffe", e: "🦒", ar: "زَرَافَة" },
+  { k: "penguin", e: "🐧", ar: "بِطْرِيق" }, { k: "rabbit", e: "🐰", ar: "أَرْنَب" }, { k: "cat", e: "🐱", ar: "قِطَّة" },
+  { k: "turtle", e: "🐢", ar: "سُلَحْفَاة" }, { k: "butterfly", e: "🦋", ar: "فَرَاشَة" }, { k: "dolphin", e: "🐬", ar: "دُلْفِين" },
+  { k: "monkey", e: "🐵", ar: "قِرْد" },
+];
+const WORDS = [
+  ...NUM_AR.slice(1).map((ar, i) => ({ k: "n" + (i + 1), ar, n: i + 1, group: "num" })),
+  ...LETTERS.map(([ch, ar], i) => ({ k: "l" + (i + 1), ch, ar, i, group: "let" })),
+  ...FRIENDS.map(f => ({ ...f, mark: f.e, group: "friend" })),
+  ...COLORS.map(c => ({ ...c, group: "col" })),
+  ...SHAPES.map(x => ({ ...x, group: "shape" })),
+  ...SIZES.map(x => ({ ...x, group: "size" })),
+  { k: "bravo", ar: "أَحْسَنْت", group: "praise", mark: "👏" },
+];
+const GROUPS = [
+  { g: "num", title: "Numbers" }, { g: "col", title: "Colors" }, { g: "shape", title: "Shapes" },
+  { g: "size", title: "Big and small" },
+  { g: "let", title: "Letters", note: "Say the letter's name. Only the letters chosen in Settings are shown." },
+  { g: "friend", title: "Surprise friends", note: "Said when a surprise gift opens." },
+  { g: "praise", title: "Praise", note: "Played when a group is counted. Without it, a happy chime plays." },
+];
+
+// Shapes, drawn with a shine on top.
+const starPoints = Array.from({ length: 10 }, (_, i) => {
+  const r = i % 2 ? 21 : 48, a = (-90 + i * 36) * Math.PI / 180;
+  return `${(50 + r * Math.cos(a)).toFixed(1)},${(53 + r * Math.sin(a)).toFixed(1)}`;
+}).join(" ");
+const SHAPE_SVG = {
+  circle: f => `<circle cx="50" cy="50" r="45" ${f}/>`,
+  square: f => `<rect x="7" y="7" width="86" height="86" rx="10" ${f}/>`,
+  triangle: f => `<polygon points="50,9 93,88 7,88" stroke-linejoin="round" ${f}/>`,
+  star: f => `<polygon points="${starPoints}" stroke-linejoin="round" ${f}/>`,
+  heart: f => `<path d="M50 90C22 70 5 52 5 31 5 16 17 6 30 6c9 0 16 5 20 13 4-8 11-13 20-13 13 0 25 10 25 25 0 21-17 39-45 59z" ${f}/>`,
+};
+const shapeSvg = (k, c) => `<svg viewBox="0 0 100 100">${SHAPE_SVG[k](`fill="${c}" stroke="${c}" stroke-width="5"`)}${SHAPE_SVG[k]('fill="url(#shine)"')}</svg>`;
+const word = k => WORDS.find(w => w.k === k);
+
+// ---------- Settings ----------
+const S = Object.assign({ maxNum: 5, maxCount: 5, digits: "w", phoneVoice: true, sounds: true, colors: 6, motion: true, maxLetter: 7, surprises: true },
+  JSON.parse(localStorage.getItem("popSettings") || "{}"));
+const saveSettings = () => localStorage.setItem("popSettings", JSON.stringify(S));
+const digit = n => S.digits === "e" ? String(n).replace(/\d/g, d => "٠١٢٣٤٥٦٧٨٩"[d]) : String(n);
+const colors = () => COLORS.slice(0, S.colors);
+
+// ---------- Audio ----------
+let ac = null;
+const audio = () => ac || (ac = new (window.AudioContext || window.webkitAudioContext)());
+document.addEventListener("pointerdown", () => { const a = audio(); if (a.state === "suspended") a.resume(); }, { capture: true });
+
+function tone(freq, start, dur, type = "sine", vol = .25, to) {
+  const a = audio(), t = a.currentTime + start, o = a.createOscillator(), g = a.createGain();
+  o.type = type; o.frequency.setValueAtTime(freq, t);
+  if (to) o.frequency.exponentialRampToValueAtTime(to, t + dur);
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + dur);
+  o.connect(g).connect(a.destination); o.start(t); o.stop(t + dur + .02);
+}
+const popSound = () => S.sounds && tone(600 + Math.random() * 400, 0, .13, "sine", .22, 140);
+const chime = () => [523, 659, 784, 1047].forEach((f, i) => tone(f, i * .11, .35, "triangle", .18));
+const beep = () => tone(880, 0, .15, "sine", .2);
+
+// Recordings: WAV bytes in IndexedDB, decoded once for instant playback.
+const dbp = new Promise((ok, no) => {
+  const r = indexedDB.open("popgames", 1);
+  r.onupgradeneeded = () => r.result.createObjectStore("rec");
+  r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error);
+});
+function store(mode, f) {
+  return dbp.then(db => new Promise((ok, no) => {
+    const t = db.transaction("rec", mode), r = f(t.objectStore("rec"));
+    t.oncomplete = () => ok(r && r.result); t.onerror = () => no(t.error);
+  }));
+}
+const recs = new Map();
+async function loadRecs() {
+  const [keys, vals] = await Promise.all([store("readonly", s => s.getAllKeys()), store("readonly", s => s.getAll())]);
+  for (let i = 0; i < keys.length; i++) {
+    try { recs.set(keys[i], await audio().decodeAudioData(vals[i].slice(0))); } catch (e) { console.warn("bad recording", keys[i], e); }
+  }
+  updateHint();
+}
+async function saveRec(k, bytes) {
+  await store("readwrite", s => s.put(bytes, k));
+  recs.set(k, await audio().decodeAudioData(bytes.slice(0)));
+}
+async function deleteRec(k) { await store("readwrite", s => s.delete(k)); recs.delete(k); }
+
+let voice = null;
+function stopVoice() {
+  if (voice) { try { voice.stop(); } catch (_) {} voice = null; }
+  if (window.speechSynthesis) speechSynthesis.cancel();
+}
+/** Says a word: the parent's recording, else the phone's voice if allowed. Returns about how long it takes. */
+function say(k) {
+  stopVoice();
+  const b = recs.get(k);
+  if (b) {
+    const s = audio().createBufferSource(); s.buffer = b; s.connect(audio().destination); s.start(); voice = s;
+    return b.duration;
+  }
+  const w = word(k);
+  if (w && S.phoneVoice && window.speechSynthesis && window.SpeechSynthesisUtterance) {
+    const u = new SpeechSynthesisUtterance(w.ar); u.lang = "ar";
+    const v = speechSynthesis.getVoices().find(v => /^ar/i.test(v.lang)); if (v) u.voice = v;
+    speechSynthesis.speak(u);
+    return .9;
+  }
+  return 0;
+}
+document.addEventListener("visibilitychange", () => document.hidden && stopVoice());
+
+// ---------- Effects ----------
+function burst(x, y, color, n = 16, size = 16) {
+  for (let i = 0; i < n; i++) {
+    const p = el("div", "spark"), a = Math.random() * Math.PI * 2, d = 60 + Math.random() * 110, s = size * (.5 + Math.random());
+    p.style.cssText = `width:${s}px;height:${s}px;background:${Array.isArray(color) ? pick(color) : color}`;
+    document.body.append(p);
+    p.animate([
+      { transform: `translate(${x - s / 2}px,${y - s / 2}px) scale(1)`, opacity: 1 },
+      { transform: `translate(${x - s / 2 + Math.cos(a) * d}px,${y - s / 2 + Math.sin(a) * d}px) scale(.2)`, opacity: 0 },
+    ], { duration: 550 + Math.random() * 350, easing: "cubic-bezier(.2,.8,.3,1)" }).onfinish = () => p.remove();
+  }
+}
+const FESTIVE = ["#ef4444", "#3b82f6", "#facc15", "#22c55e", "#f97316", "#a855f7", "#ec4899"];
+function confetti() {
+  const W = innerWidth, H = innerHeight;
+  for (let i = 0; i < 80; i++) {
+    const p = el("div", "spark"), s = 8 + Math.random() * 10, x = Math.random() * W, dx = (Math.random() - .5) * 160;
+    p.style.cssText = `width:${s}px;height:${s * 1.6}px;border-radius:2px;background:${pick(FESTIVE)}`;
+    document.body.append(p);
+    p.animate([
+      { transform: `translate(${x}px,-30px) rotate(0)` },
+      { transform: `translate(${x + dx}px,${H + 30}px) rotate(${(Math.random() - .5) * 1440}deg)` },
+    ], { duration: 1600 + Math.random() * 1300, delay: Math.random() * 400, easing: "cubic-bezier(.3,.1,.6,1)", fill: "backwards" }).onfinish = () => p.remove();
+  }
+}
+const center = e => { const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
+
+// ---------- Leaving a screen ----------
+// Home acts as soon as it's touched. The click that ends that same touch would land on what is now
+// under the finger (the sticker book), so it's dropped; the next touch counts as usual.
+let ghost = false;
+document.addEventListener("pointerdown", () => { ghost = false; }, { capture: true });
+document.addEventListener("click", e => { if (ghost) { ghost = false; e.stopPropagation(); e.preventDefault(); } }, { capture: true });
+function homeButton(b, leave) {
+  b.addEventListener("pointerdown", e => { e.stopPropagation(); ghost = true; leave(); show("home"); });
+}
+
+// ---------- Hold buttons ----------
+/** Runs [action] after a hold of [ms], or three quick taps; a single tap shows how, for the parent. */
+function holdButton(b, ms, action, hint) {
+  let t = 0, taps = [];
+  b.style.setProperty("--hold", ms + "ms");
+  const tip = el("div", "tip", hint); b.append(tip);
+  const end = () => { clearTimeout(t); t = 0; b.classList.remove("holding"); };
+  const go = () => { end(); taps = []; tip.classList.remove("on"); ghost = true; action(); };
+  b.addEventListener("pointerdown", e => {
+    e.stopPropagation(); e.preventDefault();
+    // Held on to, so a finger drifting off the button doesn't end the hold.
+    try { b.setPointerCapture(e.pointerId); } catch (_) {}
+    const now = performance.now();
+    taps = [...taps.filter(x => now - x < 1200), now];
+    if (taps.length >= 3) return go();
+    b.classList.remove("nudge"); b.classList.add("holding");
+    t = setTimeout(go, ms);
+  });
+  // Only lifting the finger ends a hold: Android may cancel a long touch while it's still down.
+  b.addEventListener("pointerup", () => {
+    if (!t) return;
+    end();
+    b.classList.add("nudge"); setTimeout(() => b.classList.remove("nudge"), 400);
+    tip.classList.add("on"); clearTimeout(tip.t); tip.t = setTimeout(() => tip.classList.remove("on"), 2200);
+  });
+}
+
+// ---------- Screens ----------
+function show(id) { document.querySelectorAll(".screen").forEach(s => s.classList.toggle("on", s.id === id)); }
+function updateHint() { $("#hint").style.display = recs.size ? "none" : ""; }
+
+// ---------- Floating things (bubbles, balloons) ----------
+const stage = $("#stage");
+let floaters = new Set(), raf = 0, lastT = 0, game = null;
+function frame(t) {
+  const dt = Math.min(.05, (t - lastT) / 1000 || 0); lastT = t;
+  for (const f of floaters) {
+    f.y -= f.vy * dt; f.ph += dt;
+    // Tipping the phone blows them to the low side.
+    if (tilt.x) f.x = Math.max(0, Math.min(innerWidth - f.w, f.x + tilt.x * innerWidth * .55 * dt));
+    f.el.style.transform = `translate(${f.x + Math.sin(f.ph * f.sw) * f.amp}px,${f.y}px) rotate(${tilt.x * 14}deg)`;
+    if (f.y < -f.h - 40) { f.el.remove(); floaters.delete(f); }
+  }
+  raf = requestAnimationFrame(frame);
+}
+/** Lets [e] float up from below, in a column not used by the last few. */
+let recentX = [];
+function float(e, w, h, onTap, at) {
+  const W = innerWidth, H = innerHeight, cols = Math.max(2, Math.floor(W / (w * 1.05)));
+  let x;
+  if (at != null) x = 10 + (W - w - 20) * at;
+  else {
+    let col, tries = 0;
+    do { col = Math.floor(Math.random() * cols); } while (recentX.includes(col) && ++tries < 8);
+    recentX = [col, ...recentX].slice(0, Math.min(2, cols - 1));
+    x = (W - w) * (cols === 1 ? .5 : col / (cols - 1));
+  }
+  // In order, they keep their line: same speed, a gentle sway.
+  const f = { el: e, w, x, y: H + 10, vy: H / (at != null ? 9 : 8 + Math.random() * 4), ph: Math.random() * 6, sw: .7 + Math.random() * .8, amp: at != null ? 5 : 8 + Math.random() * 14, h };
+  e.style.transform = `translate(${x}px,${f.y}px)`;
+  e.addEventListener("pointerdown", ev => {
+    ev.stopPropagation();
+    if (!floaters.has(f)) return;
+    floaters.delete(f);
+    onTap(e);
+    e.remove();
+  });
+  stage.append(e); floaters.add(f);
+}
+
+const GAMES = {
+  bubbles: {
+    every: 1300, most: 6, seq: 0, left: 5,
+    start() { this.seq = 0; this.left = 5; },
+    // Mostly any number; now and then 1, 2, 3… rise in order, from one side to the other.
+    spawn() {
+      let n, at;
+      if (this.seq) {
+        n = this.seq; at = S.maxNum > 1 ? (n - 1) / (S.maxNum - 1) : .5;
+        this.seq = n < S.maxNum ? n + 1 : 0;
+        if (!this.seq) this.left = 7 + Math.floor(Math.random() * 4);
+      } else {
+        n = 1 + Math.floor(Math.random() * S.maxNum);
+        if (--this.left <= 0) this.seq = 1;
+      }
+      const s = Math.min(innerWidth, innerHeight) * (at != null ? .24 : .27 + Math.random() * .07);
+      const b = el("div", "bubble", digit(n));
+      b.style.cssText += `width:${s}px;height:${s}px;font-size:${s * .52}px;--c:${at != null ? FESTIVE[(n - 1) % FESTIVE.length] : pick(FESTIVE)}`;
+      float(b, s, s, e => { const [x, y] = center(e); say("n" + n); popSound(); burst(x, y, getComputedStyle(e).getPropertyValue("--c"), 18, s / 9); }, at);
+    },
+  },
+  shapes: {
+    every: 1250, most: 6, last: [],
+    spawn() {
+      let k, tries = 0;
+      do { k = pick(SHAPES).k; } while (this.last.includes(k) && ++tries < 10);
+      this.last = [k, ...this.last].slice(0, 2);
+      const c = pick(FESTIVE), w = Math.min(innerWidth, innerHeight) * (.27 + Math.random() * .05);
+      const b = el("div", "shape", shapeSvg(k, c));
+      b.style.cssText += `width:${w}px;height:${w}px`;
+      float(b, w, w, e => { const [x, y] = center(e); say(k); popSound(); burst(x, y, c, 22, w / 9); });
+    },
+  },
+  letters: {
+    every: 1300, most: 6, seq: null, left: 6, last: [],
+    start() { this.seq = null; this.left = 6; },
+    // Mostly any letter; now and then five in alphabet order, rising from right to left, the way Arabic is read.
+    spawn() {
+      const max = Math.min(S.maxLetter, LETTERS.length);
+      let i, at, tries = 0;
+      if (this.seq) {
+        const q = this.seq; i = q.from + q.j;
+        at = q.to > q.from ? 1 - q.j / (q.to - q.from) : .5;
+        if (i >= q.to) { this.seq = null; this.left = 7 + Math.floor(Math.random() * 4); } else q.j++;
+      } else {
+        do { i = Math.floor(Math.random() * max); } while (this.last.includes(i) && ++tries < 10);
+        this.last = [i, ...this.last].slice(0, 2);
+        if (--this.left <= 0) {
+          const from = Math.floor(Math.random() * Math.ceil(max / 5)) * 5;
+          this.seq = { from, to: Math.min(from + 4, max - 1), j: 0 };
+        }
+      }
+      const s = Math.min(innerWidth, innerHeight) * (at != null ? .24 : .27 + Math.random() * .07);
+      const b = el("div", "bubble letter", LETTERS[i][0]);
+      b.style.cssText += `width:${s}px;height:${s}px;font-size:${s * .56}px;--c:${at != null ? FESTIVE[i % FESTIVE.length] : pick(FESTIVE)}`;
+      float(b, s, s, e => { const [x, y] = center(e); say("l" + (i + 1)); popSound(); burst(x, y, getComputedStyle(e).getPropertyValue("--c"), 18, s / 9); }, at);
+    },
+  },
+  sizes: { start: sizesRound },
+  mixing: { start: mixStart },
+  puzzle: { start: puzzleRound, round: 0 },
+  paint: { start: paintStart, c: "red" },
+  colors: {
+    every: 1200, most: 6, last: [],
+    spawn() {
+      let c, tries = 0;
+      do { c = pick(colors()); } while (this.last.includes(c.k) && ++tries < 10);
+      this.last = [c.k, ...this.last].slice(0, 2);
+      const w = Math.min(innerWidth, innerHeight) * (.25 + Math.random() * .05), h = w * 1.22;
+      const b = el("div", "balloon", '<div class="body"></div>');
+      b.style.cssText += `width:${w}px;height:${h}px;--c:${c.c}`;
+      float(b, w, h * 1.6, e => { const [x, y] = center(e); say(c.k); popSound(); burst(x, y - h * .2, c.c, 26, w / 8); });
+    },
+  },
+  count: { start: countRound, round: 0 },
+};
+
+let spawnTimer = 0, timers = [];
+const later = (f, ms) => timers.push(setTimeout(f, ms));
+function startGame(name) {
+  stopGame();
+  game = name; show("play");
+  const g = GAMES[name];
+  if (g.spawn) {
+    if (g.start) g.start();
+    g.spawn(); later(() => g.spawn(), 500);
+    spawnTimer = setInterval(() => { if (floaters.size < g.most || g.seq) g.spawn(); }, g.every);
+  } else g.start();
+  lastT = performance.now(); raf = requestAnimationFrame(frame);
+  planSurprise(true);
+}
+function stopGame() {
+  clearTimeout(surpriseT);
+  if (endReveal) endReveal();
+  clearInterval(spawnTimer); timers.forEach(clearTimeout); timers = [];
+  cancelAnimationFrame(raf); floaters.clear(); stage.innerHTML = ""; stopVoice(); game = null;
+}
+
+// ---------- Counting ----------
+const THINGS = ["🍎", "⭐", "🍓", "🌸", "🚗", "🍌", "⚽", "🍊", "🎈", "🌟", "🍇", "🚌"];
+function countRound() {
+  stage.innerHTML = "";
+  const g = GAMES.count, max = S.maxCount;
+  // First 1, 2, 3… up to the most, then any amount.
+  const n = g.round < max ? g.round + 1 : 1 + Math.floor(Math.random() * max);
+  g.round++;
+  const thing = pick(THINGS), box = el("div", "countbox"), W = innerWidth, H = innerHeight * .66;
+  // As big as the screen allows: the grid with the largest cells for n items.
+  let size = 0;
+  for (let cols = 1; cols <= n; cols++) size = Math.max(size, Math.min(W / cols, H / Math.ceil(n / cols)) * .6);
+  size = Math.min(size, Math.min(W, H) * .5);
+  let counted = 0;
+  const items = [];
+  for (let i = 0; i < n; i++) {
+    const it = el("div", "item", `${thing}<div class="badge"><span></span></div>`);
+    it.style.fontSize = size + "px";
+    it.animate([{ transform: "scale(0)" }, { transform: "scale(1)" }], { duration: 350, delay: i * 90, easing: "cubic-bezier(.3,1.6,.5,1)", fill: "backwards" });
+    it.addEventListener("pointerdown", e => {
+      e.stopPropagation();
+      if (it.dataset.n) { // counted already: say its number again
+        say("n" + it.dataset.n);
+        it.animate([{ rotate: "0deg" }, { rotate: "-10deg" }, { rotate: "10deg" }, { rotate: "0deg" }], { duration: 300 });
+        return;
+      }
+      if (counted === n) return;
+      counted++;
+      it.dataset.n = counted;
+      it.querySelector(".badge span").textContent = digit(counted);
+      it.classList.add("done");
+      const d = say("n" + counted); popSound();
+      const [x, y] = center(it); burst(x, y, FESTIVE, 10, size / 12);
+      // The cheer waits for the last number to be said whole.
+      if (counted === n) later(() => finish(items, n), Math.max(700, d * 1000 + 300));
+    });
+    items.push(it); box.append(it);
+  }
+  stage.append(box);
+}
+function finish(items, n) {
+  // The amount as a digit and as dots, side by side.
+  const card = el("div", "total", `<b>${digit(n)}</b><div class="dots" style="grid-template-columns:repeat(${Math.min(n, 5)},1fr)">${"<i></i>".repeat(n)}</div>`);
+  stage.append(card);
+  card.animate([{ transform: "translateX(-50%) scale(0)" }, { transform: "translateX(-50%) scale(1)" }], { duration: 400, easing: "cubic-bezier(.3,1.6,.5,1)" });
+  card.querySelectorAll("i").forEach((d, i) => d.animate([{ transform: "scale(0)" }, { transform: "scale(1)" }], { duration: 250, delay: 200 + i * 90, fill: "backwards" }));
+  items.forEach((it, i) => it.animate(
+    [{ transform: "scale(1.12) translateY(0)" }, { transform: "scale(1.25) translateY(-8vmin)" }, { transform: "scale(1.12) translateY(0)" }],
+    { duration: 500, delay: i * 70, easing: "ease-in-out" }));
+  confetti();
+  const d = recs.has("bravo") ? say("bravo") : (chime(), .5);
+  later(countRound, Math.max(2600, d * 1000 + 1500));
+}
+
+// ---------- Big and small ----------
+const SIZE_THINGS = ["⚽", "🍎", "🎈", "⭐", "🚗", "🍓", "🌸", "🚌", "🍊", "🏀"];
+function sizesRound() {
+  stage.innerHTML = '<div class="ground"></div>';
+  const g = GAMES.sizes, thing = pick(SIZE_THINGS), W = innerWidth, H = innerHeight;
+  const big = Math.min(W * .5, H * .4), box = el("div", "sizebox");
+  const pair = [{ k: "big", s: big }, { k: "small", s: big * .38 }];
+  if (Math.random() < .5) pair.reverse();
+  const tapped = new Set();
+  pair.forEach((p, i) => {
+    const it = el("div", "item", thing);
+    it.style.fontSize = p.s + "px";
+    it.style.transformOrigin = "50% 100%";
+    it.style.setProperty("--roll", p.k === "big" ? 3 : 11); // the small one rolls further
+    it.animate([{ transform: "scale(0)" }, { transform: "scale(1)" }], { duration: 400, delay: i * 150, easing: "cubic-bezier(.3,1.6,.5,1)", fill: "backwards" });
+    it.addEventListener("pointerdown", e => {
+      e.stopPropagation();
+      say(p.k);
+      if (S.sounds) p.k === "big" ? tone(170, 0, .4, "sine", .32, 100) : tone(900, 0, .16, "sine", .2, 1500);
+      // Big moves slow and heavy, small quick and bouncy.
+      it.animate(p.k === "big"
+        ? [{ transform: "scale(1)" }, { transform: "scale(1.12,.9)" }, { transform: "scale(.95,1.08)" }, { transform: "scale(1)" }]
+        : [{ transform: "translateY(0)" }, { transform: "translateY(-12vmin)" }, { transform: "translateY(0)" }, { transform: "translateY(-5vmin)" }, { transform: "translateY(0)" }],
+        { duration: p.k === "big" ? 700 : 500, easing: "ease-out" });
+      tapped.add(p.k);
+      if (tapped.size === 2 && !g.next) g.next = later(() => { g.next = 0; sizesRound(); }, 2600);
+    });
+    box.append(it);
+  });
+  g.next = 0;
+  stage.append(box);
+}
+
+// ---------- Mixing colors ----------
+const MIX = { "red+yellow": "orange", "blue+yellow": "green", "blue+red": "purple" };
+const color = k => COLORS.find(c => c.k === k);
+function mixStart() {
+  stage.innerHTML = "";
+  const bowl = el("div", "bowl", '<div class="paint"></div>'), pots = el("div", "pots"), paint = bowl.firstChild;
+  let cur = null, emptyT = 0;
+  GAMES.mixing.empty = () => { const had = !!cur; clearTimeout(emptyT); paint.classList.remove("full"); cur = null; return had; };
+  // A tap pours: a drop flies into the bowl. Two different colors make a new one.
+  const arrive = c => {
+    const mixed = cur && cur.k !== c.k && MIX[[cur.k, c.k].sort().join("+")];
+    const next = mixed ? color(mixed) : c;
+    paint.style.backgroundColor = next.c;
+    paint.classList.add("full");
+    say(next.k);
+    if (mixed) {
+      const [x, y] = center(bowl);
+      burst(x, y, [cur.c, c.c, next.c], 30, 14);
+      bowl.animate([{ rotate: "0deg" }, { rotate: "-8deg" }, { rotate: "8deg" }, { rotate: "0deg" }], { duration: 500 });
+    }
+    cur = next;
+    clearTimeout(emptyT);
+    emptyT = setTimeout(() => { paint.classList.remove("full"); cur = null; }, 4000);
+    timers.push(emptyT);
+  };
+  for (const k of ["red", "yellow", "blue"]) {
+    const c = color(k), pot = el("button", "pot");
+    pot.style.setProperty("--c", c.c);
+    pot.addEventListener("pointerdown", e => {
+      e.stopPropagation();
+      if (S.sounds) tone(500, 0, .12, "sine", .15, 900);
+      const [x0, y0] = center(pot), [x1, y1] = center(bowl), s = Math.min(innerWidth, innerHeight) * .09;
+      const d = el("div", "spark");
+      d.style.cssText = `width:${s}px;height:${s}px;background:${c.c};z-index:10`;
+      document.body.append(d);
+      d.animate([
+        { transform: `translate(${x0 - s / 2}px,${y0 - s / 2}px)` },
+        { transform: `translate(${(x0 + x1) / 2 - s / 2}px,${Math.min(y0, y1) - innerHeight * .12}px)`, offset: .5 },
+        { transform: `translate(${x1 - s / 2}px,${y1 - s / 2}px) scale(.6)` },
+      ], { duration: 480, easing: "ease-in" }).onfinish = () => { d.remove(); if (game === "mixing") arrive(c); };
+    });
+    pots.append(pot);
+  }
+  stage.append(bowl, pots);
+}
+
+// ---------- Shape puzzle ----------
+const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+/** Shapes to drag into their holes: two at first, then three, then four. */
+function puzzleRound() {
+  stage.innerHTML = '<div class="board"></div>';
+  const g = GAMES.puzzle, W = innerWidth, H = innerHeight;
+  const n = g.round < 2 ? 2 : g.round < 5 ? 3 : 4; g.round++;
+  const kinds = shuffle(SHAPES).slice(0, n).map(x => x.k), paints = shuffle(FESTIVE);
+  const cols = W < H && n > 3 ? 2 : n, rows = Math.ceil(n / cols);
+  const s = Math.min(W / cols * .74, H * .38 / rows * .88, Math.min(W, H) * .42);
+  const spot = (i, top) => [W * (i % cols + .5) / cols - s / 2, H * (top + .38 * (Math.floor(i / cols) + .5) / rows) - s / 2];
+  const holes = {}, pieces = [];
+  let placed = 0;
+  kinds.forEach((k, i) => {
+    const [x, y] = holes[k] = spot(i, .15);
+    const h = el("div", "hole", `<svg viewBox="0 0 100 100">${SHAPE_SVG[k]('fill="#0f172a33" stroke="#fff" stroke-width="4"')}</svg>`);
+    h.style.cssText = `width:${s}px;height:${s}px;transform:translate(${x}px,${y}px)`;
+    stage.append(h);
+  });
+  shuffle(kinds).forEach((k, i) => {
+    const c = paints[i], home = spot(i, .58), p = el("div", "piece", shapeSvg(k, c));
+    let [x, y] = home, id = null, dx = 0, dy = 0;
+    const put = (nx, ny) => { x = nx; y = ny; p.style.transform = `translate(${x}px,${y}px)`; };
+    p.style.width = p.style.height = s + "px"; p.dataset.k = k;
+    put(x, y);
+    p.animate([{ scale: 0 }, { scale: 1 }], { duration: 350, delay: 150 + i * 100, easing: "cubic-bezier(.3,1.6,.5,1)", fill: "backwards" });
+    p.addEventListener("pointerdown", e => {
+      e.stopPropagation();
+      if (id != null) return;
+      say(k);
+      if (p.classList.contains("placed")) { wiggle(p); return; }
+      // Taken from where it's seen, which may be halfway back to its place.
+      const [cx, cy] = center(p);
+      p.classList.add("held"); put(cx - s / 2, cy - s / 2);
+      id = e.pointerId; dx = e.clientX - x; dy = e.clientY - y;
+      try { p.setPointerCapture(id); } catch (_) {}
+    });
+    p.addEventListener("pointermove", e => { if (e.pointerId === id) put(e.clientX - dx, e.clientY - dy); });
+    const drop = e => {
+      if (e.pointerId !== id) return;
+      id = null; p.classList.remove("held");
+      const near = ([hx, hy]) => Math.hypot(hx - x, hy - y) < s * .65;
+      if (near(holes[k])) {
+        put(...holes[k]); p.classList.add("placed");
+        say(k); popSound();
+        burst(x + s / 2, y + s / 2, c, 22, s / 9);
+        if (++placed === n) later(cheer, 1000);
+        return;
+      }
+      // Not its hole: it slides back, with a soft low note when it was tried in another one.
+      if (S.sounds && Object.values(holes).some(near)) tone(260, 0, .25, "sine", .15, 180);
+      put(...home);
+    };
+    p.addEventListener("pointerup", drop); p.addEventListener("pointercancel", drop);
+    pieces.push(p); stage.append(p);
+  });
+  const cheer = () => {
+    confetti();
+    pieces.forEach((p, i) => p.animate([{ translate: "0 0" }, { translate: "0 -6vmin" }, { translate: "0 0" }], { duration: 500, delay: i * 90, easing: "ease-in-out" }));
+    const d = recs.has("bravo") ? say("bravo") : (chime(), .5);
+    later(puzzleRound, Math.max(2400, d * 1000 + 1200));
+  };
+}
+// Turning the phone lays the same step out again.
+let turnT = 0;
+addEventListener("resize", () => {
+  clearTimeout(turnT);
+  turnT = setTimeout(() => { if (game === "puzzle") { timers.forEach(clearTimeout); timers = []; GAMES.puzzle.round--; puzzleRound(); } }, 200);
+});
+
+// ---------- Finger paint ----------
+// One square canvas as long as the screen's long side: turning the phone or going home loses nothing.
+let paper = null, pen = null, paperSide = 0;
+const strokes = new Map();
+const penColor = p => GAMES.paint.c === "rainbow" ? `hsl(${p.hue % 360} 90% 58%)` : color(GAMES.paint.c).c;
+function makePaper() {
+  paperSide = Math.max(screen.width, screen.height, innerWidth, innerHeight);
+  const q = Math.min(2, devicePixelRatio || 1);
+  paper = el("canvas", "canvas");
+  paper.width = paper.height = Math.round(paperSide * q);
+  paper.style.width = paper.style.height = paperSide + "px";
+  pen = paper.getContext("2d"); pen.scale(q, q); pen.lineCap = pen.lineJoin = "round";
+  // Each finger draws its own line.
+  paper.addEventListener("pointerdown", e => {
+    e.stopPropagation();
+    try { paper.setPointerCapture(e.pointerId); } catch (_) {}
+    const x = e.clientX, y = e.clientY, p = { x, y, mx: x, my: y, hue: Math.random() * 360, w: Math.min(innerWidth, innerHeight) * .06 };
+    strokes.set(e.pointerId, p);
+    pen.fillStyle = penColor(p); pen.beginPath(); pen.arc(x, y, p.w / 2, 0, 7); pen.fill();
+    if (S.sounds) tone(pick([523, 587, 659, 784, 880]), 0, .18, "sine", .08);
+  });
+  paper.addEventListener("pointermove", e => {
+    const p = strokes.get(e.pointerId); if (!p) return;
+    const all = e.getCoalescedEvents ? e.getCoalescedEvents() : [];
+    for (const v of all.length ? all : [e]) {
+      const x = v.clientX, y = v.clientY, mx = (p.x + x) / 2, my = (p.y + y) / 2;
+      p.hue += Math.hypot(x - p.x, y - p.y) * .7;
+      pen.strokeStyle = penColor(p); pen.lineWidth = p.w;
+      pen.beginPath(); pen.moveTo(p.mx, p.my); pen.quadraticCurveTo(p.x, p.y, mx, my); pen.stroke();
+      Object.assign(p, { x, y, mx, my });
+    }
+  });
+  const lift = e => {
+    const p = strokes.get(e.pointerId); if (!p) return;
+    strokes.delete(e.pointerId);
+    pen.strokeStyle = penColor(p); pen.lineWidth = p.w;
+    pen.beginPath(); pen.moveTo(p.mx, p.my); pen.lineTo(p.x, p.y); pen.stroke();
+  };
+  paper.addEventListener("pointerup", lift); paper.addEventListener("pointercancel", lift);
+}
+function paintStart() {
+  if (!paper) makePaper();
+  strokes.clear();
+  stage.innerHTML = '<div class="paper"></div>';
+  const pal = el("div", "palette");
+  for (const k of [...COLORS.map(c => c.k), "rainbow"]) {
+    const w = el("button", "well" + (GAMES.paint.c === k ? " on" : ""));
+    w.dataset.c = k;
+    w.style.setProperty("--c", k === "rainbow" ? "conic-gradient(#ef4444,#f97316,#facc15,#22c55e,#3b82f6,#a855f7,#ef4444)" : color(k).c);
+    w.addEventListener("pointerdown", e => {
+      e.stopPropagation();
+      GAMES.paint.c = k;
+      pal.querySelectorAll(".well").forEach(o => o.classList.toggle("on", o === w));
+      if (k !== "rainbow") say(k);
+      else if (S.sounds) [523, 659, 784, 1047].forEach((f, i) => tone(f, i * .07, .2, "triangle", .1));
+    });
+    pal.append(w);
+  }
+  const sponge = el("button", "well", "🧽");
+  sponge.id = "sponge"; sponge.style.setProperty("--c", "#fff");
+  sponge.addEventListener("pointerdown", e => { e.stopPropagation(); wiggle(sponge); wipePaper(); });
+  pal.append(sponge);
+  stage.append(paper, pal);
+}
+/** The drawing slides off, and the paper is clean. */
+function wipePaper() {
+  const old = paper.cloneNode(); old.classList.add("gone");
+  old.getContext("2d").drawImage(paper, 0, 0);
+  pen.clearRect(0, 0, paperSide, paperSide);
+  paper.after(old); whoosh();
+  old.animate([{ transform: "none", opacity: 1 }, { transform: "translateY(60vh) rotate(6deg)", opacity: 0 }], { duration: 500, easing: "ease-in", fill: "forwards" }).onfinish = () => old.remove();
+}
+
+// ---------- Recording ----------
+/** Records from the microphone until the speaker stops (or [stop] is called). */
+async function capture(onLevel) {
+  const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+  const a = audio(); await a.resume();
+  const src = a.createMediaStreamSource(stream), an = a.createAnalyser(); an.fftSize = 1024; src.connect(an);
+  const buf = new Float32Array(an.fftSize), chunks = [];
+  const mr = new MediaRecorder(stream);
+  mr.ondataavailable = e => e.data.size && chunks.push(e.data);
+  const done = new Promise(ok => mr.onstop = () => { stream.getTracks().forEach(t => t.stop()); src.disconnect(); ok(new Blob(chunks, { type: mr.mimeType })); });
+  mr.start(100);
+  const t0 = performance.now(); let spoke = false, loud = 0, stopped = false;
+  const stop = () => { if (stopped) return; stopped = true; onLevel && onLevel(0); if (mr.state !== "inactive") mr.stop(); };
+  (function watch() {
+    if (stopped) return;
+    an.getFloatTimeDomainData(buf);
+    let s = 0; for (const v of buf) s += v * v;
+    const rms = Math.sqrt(s / buf.length), now = performance.now();
+    onLevel && onLevel(rms);
+    if (rms > .03) { spoke = true; loud = now; }
+    if ((spoke && now - loud > 900) || now - t0 > 7000 || (!spoke && now - t0 > 6000)) return stop();
+    requestAnimationFrame(watch);
+  })();
+  return { stop, done };
+}
+/** Cuts the silence around the word, evens the volume, and makes a small WAV. Null when nothing was heard. */
+async function cleanUp(blob) {
+  const a = audio(), b = await a.decodeAudioData(await blob.arrayBuffer());
+  const sr = b.sampleRate, d = b.getChannelData(0), fr = Math.round(sr * .01), n = Math.floor(d.length / fr);
+  const r = new Float32Array(n); let pk = 0;
+  for (let i = 0; i < n; i++) { let s = 0; for (let j = i * fr; j < (i + 1) * fr; j++) s += d[j] * d[j]; r[i] = Math.sqrt(s / fr); pk = Math.max(pk, r[i]); }
+  if (pk < .004) return null;
+  const thr = Math.max(.004, pk * .1);
+  let f = 0; while (f < n && r[f] < thr) f++;
+  let l = n - 1; while (l > f && r[l] < thr) l--;
+  const seg = d.slice(Math.max(0, (f - 8) * fr), Math.min(d.length, (l + 18) * fr));
+  let p = 0; for (const v of seg) p = Math.max(p, Math.abs(v));
+  const g = Math.min(.9 / p, 12), fade = Math.round(sr * .012);
+  for (let i = 0; i < seg.length; i++) seg[i] *= g * Math.min(1, i / fade, (seg.length - 1 - i) / fade);
+  const out = 22050, oc = new OfflineAudioContext(1, Math.ceil(seg.length * out / sr), out);
+  const ab = oc.createBuffer(1, seg.length, sr); ab.copyToChannel(seg, 0);
+  const s = oc.createBufferSource(); s.buffer = ab; s.connect(oc.destination); s.start();
+  return wav((await oc.startRendering()).getChannelData(0), out);
+}
+function wav(x, sr) {
+  const b = new ArrayBuffer(44 + x.length * 2), v = new DataView(b);
+  const w = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+  w(0, "RIFF"); v.setUint32(4, 36 + x.length * 2, true); w(8, "WAVE"); w(12, "fmt ");
+  v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, sr, true);
+  v.setUint32(28, sr * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, "data"); v.setUint32(40, x.length * 2, true);
+  for (let i = 0; i < x.length; i++) v.setInt16(44 + i * 2, Math.max(-1, Math.min(1, x[i])) * 32767, true);
+  return b;
+}
+/** Records [k]: the level shows in [level]; resolves to "ok", "silent" or an error message. */
+async function recordWord(k, level, onStart) {
+  let rec;
+  try { rec = await capture(v => level.style.width = Math.min(100, v * 600) + "%"); }
+  catch (e) { return e.name === "NotAllowedError" ? "The microphone isn't allowed for this page." : "Couldn't use the microphone: " + e.message; }
+  onStart && onStart(rec.stop);
+  const bytes = await cleanUp(await rec.done).catch(() => null);
+  if (!bytes) return "silent";
+  await saveRec(k, bytes);
+  return "ok";
+}
+
+// ---------- Parent corner ----------
+let busy = false;
+function markHtml(w) {
+  if (w.group === "num") return `<div class="mark">${digit(w.n)}</div>`;
+  if (w.group === "col") return `<div class="mark" style="background:${w.c}"></div>`;
+  if (w.group === "shape") return `<div class="mark" style="padding:7px">${shapeSvg(w.k, "#6366f1")}</div>`;
+  if (w.group === "size") return `<div class="mark" style="font-size:${w.k === "big" ? 30 : 13}px">⚽</div>`;
+  if (w.group === "let") return `<div class="mark ar-font" style="font-size:26px">${w.ch}</div>`;
+  return `<div class="mark" style="background:#fef3c7">${w.mark}</div>`;
+}
+function renderParent() {
+  const box = $("#groups"), groups = {};
+  box.innerHTML = "";
+  for (const g of GROUPS) {
+    box.append(el("h2", "", g.title));
+    if (g.note) box.append(el("p", "note", g.note));
+    groups[g.g] = el("div", "rows");
+    box.append(groups[g.g]);
+  }
+  for (const w of WORDS) {
+    if (!rowShown(w)) continue;
+    const has = recs.has(w.k);
+    const row = el("div", "row", `${markHtml(w)}
+      <div class="word"><div class="ar">${w.ar}</div>
+        <div class="state ${has ? "ok" : ""}">${has ? "Your voice ✓" : S.phoneVoice ? "Phone voice" : "Not recorded: pop sound only"}</div>
+        <div class="level" hidden><i></i></div></div>
+      <div class="acts">
+        <button class="icon rec" title="Record">●</button>
+        <button class="icon" title="Play" ${has || S.phoneVoice ? "" : "disabled"}>▶</button>
+        <button class="icon" title="Delete" ${has ? "" : "disabled"}>🗑</button>
+      </div>`);
+    const [recB, playB, delB] = row.querySelectorAll("button");
+    const state = row.querySelector(".state"), lvl = row.querySelector(".level");
+    playB.onclick = () => say(w.k);
+    delB.onclick = async () => { if (!confirm("Delete your recording of this word?")) return; await deleteRec(w.k); renderParent(); };
+    recB.onclick = async () => {
+      if (busy) return;
+      busy = true; stopVoice();
+      recB.textContent = "■"; state.textContent = "Listening… say the word"; state.className = "state"; lvl.hidden = false;
+      let stopper = null; recB.onclick = () => stopper && stopper();
+      const r = await recordWord(w.k, lvl.firstElementChild, s => stopper = s);
+      busy = false;
+      if (r === "ok") say(w.k);
+      renderParent();
+      const st = r !== "ok" && document.querySelector(`.row[data-k="${w.k}"] .state`);
+      if (st) { st.textContent = r === "silent" ? "Didn't hear anything: try again closer to the phone" : r; st.className = "state"; st.style.color = "#b91c1c"; }
+      updateHint();
+    };
+    row.dataset.k = w.k;
+    groups[w.group].append(row);
+  }
+  renderSettings();
+}
+const rowShown = w => !(w.group === "num" && w.n > Math.max(S.maxNum, S.maxCount)) && !(w.group === "let" && w.i >= S.maxLetter);
+
+function seg(label, key, options) {
+  const r = el("div", "set", `<span>${label}</span>`), s = el("div", "seg");
+  for (const [v, text] of options) {
+    const b = el("button", S[key] === v ? "on" : "", text);
+    b.onclick = () => { S[key] = v; saveSettings(); renderParent(); };
+    s.append(b);
+  }
+  r.append(s); return r;
+}
+function renderSettings() {
+  const box = $("#settings"); box.innerHTML = "";
+  box.append(
+    seg("Bubble numbers up to", "maxNum", [[3, "3"], [5, "5"], [10, "10"]]),
+    seg("Count up to", "maxCount", [[3, "3"], [5, "5"], [10, "10"]]),
+    seg("Balloon colors", "colors", [[3, "3"], [4, "4"], [6, "6"]]),
+    seg("Letters", "maxLetter", [[7, "أ–خ"], [14, "أ–ص"], [28, "All 28"]]),
+    seg("Digits", "digits", [["w", "1 2 3"], ["e", "١ ٢ ٣"]]),
+    seg("Words not recorded", "phoneVoice", [[true, "Phone voice"], [false, "Silent"]]),
+    seg("Pop sounds", "sounds", [[true, "On"], [false, "Off"]]),
+    seg("Shake and tilt", "motion", [[true, "On"], [false, "Off"]]),
+    seg("Surprise gifts", "surprises", [[true, "On"], [false, "Off"]]),
+  );
+}
+
+// Guided: one word after another, each played back to keep or redo.
+async function recordAll() {
+  const todo = WORDS.filter(w => rowShown(w) && !recs.has(w.k));
+  if (!todo.length) { alert("Every word has your voice already. Tap ● on a word to record it again."); return; }
+  const g = $("#guide"), big = $("#gBig"), ar = $("#gAr"), sayEl = $("#gSay"), lvl = $("#gLevel"), acts = $("#gActs");
+  g.classList.add("on"); busy = true;
+  const button = (text, cls) => new Promise(ok => { const b = el("button", "btn " + (cls || ""), text); b.onclick = () => ok(text); acts.append(b); });
+  let i = 0;
+  while (i < todo.length) {
+    const w = todo[i];
+    big.innerHTML = w.group === "num" ? digit(w.n) : w.group === "col" ? `<span style="color:${w.c}">●</span>`
+      : w.group === "shape" ? `<div style="width:96px;height:96px;margin:auto">${shapeSvg(w.k, "#818cf8")}</div>`
+      : w.group === "size" ? `<span style="font-size:${w.k === "big" ? 96 : 36}px">⚽</span>`
+      : w.group === "let" ? `<span class="ar-font">${w.ch}</span>` : w.mark;
+    ar.textContent = w.ar;
+    acts.innerHTML = ""; sayEl.textContent = `${i + 1} of ${todo.length}: say it after the beep`;
+    await new Promise(r => setTimeout(r, 500)); beep(); await new Promise(r => setTimeout(r, 250));
+    sayEl.textContent = "Listening…";
+    let stopper = null;
+    const stopB = el("button", "btn", "Stop"); stopB.onclick = () => stopper && stopper(); acts.append(stopB);
+    const r = await recordWord(w.k, lvl, s => stopper = s);
+    acts.innerHTML = "";
+    if (r !== "ok" && r !== "silent") { sayEl.textContent = r; await button("Close", "primary"); break; }
+    if (r === "silent") sayEl.textContent = "Didn't hear anything.";
+    else { sayEl.textContent = "Here's how it sounds:"; say(w.k); }
+    const choice = await Promise.race([
+      ...(r === "ok" ? [button("Keep", "primary")] : []), button("Again"), button("Skip"), button("Stop recording"),
+    ]);
+    // Only Keep keeps it: these words had no recording before.
+    if (r === "ok" && choice !== "Keep" && choice !== "Again") await deleteRec(w.k);
+    if (choice === "Keep" || choice === "Skip") i++;
+    if (choice === "Stop recording") break;
+  }
+  stopVoice(); g.classList.remove("on"); busy = false; renderParent(); updateHint();
+}
+
+// ---------- Shake and tilt ----------
+const tilt = { x: 0 };
+let jolts = [], lastShake = 0, motionAsked = false;
+const setTilt = v => { tilt.x = v; document.body.style.setProperty("--tx", v.toFixed(3)); };
+window.addEventListener("devicemotion", e => {
+  if (!S.motion || document.hidden) { if (tilt.x) setTilt(0); return; }
+  const g = e.accelerationIncludingGravity;
+  if (g && g.x != null) {
+    // Gravity's pull toward the screen's right side, whichever way the phone is turned.
+    const a = ((((screen.orientation && screen.orientation.angle) ?? window.orientation ?? 0) % 360) + 360) % 360;
+    const pull = a === 90 ? g.y : a === 180 ? g.x : a === 270 ? -g.y : -g.x;
+    let t = Math.max(-1, Math.min(1, pull / 6));
+    if (Math.abs(t) < .12) t = 0; // held about level: stay still
+    const v = tilt.x + (t - tilt.x) * .15;
+    setTilt(Math.abs(v) < .01 ? 0 : v);
+  }
+  // A shake: three hard jolts within 0.8 s.
+  const l = e.acceleration;
+  const m = l && l.x != null ? Math.hypot(l.x, l.y, l.z) : g && g.x != null ? Math.abs(Math.hypot(g.x, g.y, g.z) - 9.8) : 0;
+  const now = performance.now();
+  if (m > 14 && (!jolts.length || now - jolts[jolts.length - 1] > 90)) jolts = [...jolts.filter(t => now - t < 800), now];
+  if (jolts.length >= 3 && now - lastShake > 1500) { jolts = []; lastShake = now; onShake(); }
+});
+// iPhones ask once before they share motion.
+document.addEventListener("pointerdown", () => {
+  if (motionAsked || !S.motion) return; motionAsked = true;
+  if (window.DeviceMotionEvent && DeviceMotionEvent.requestPermission) DeviceMotionEvent.requestPermission().catch(() => {});
+}, { capture: true });
+
+const wiggle = (e, i = 0) => e.animate([{ rotate: "0deg" }, { rotate: "-10deg" }, { rotate: "10deg" }, { rotate: "0deg" }], { duration: 450, delay: i * 40 });
+const whoosh = () => S.sounds && tone(260, 0, .35, "sawtooth", .07, 1300);
+function onShake() {
+  if (navigator.vibrate) navigator.vibrate([50, 40, 50]);
+  if (!game) { if ($("#home").classList.contains("on")) document.querySelectorAll(".tile").forEach(wiggle); return; }
+  const g = GAMES[game], name = game;
+  if (g.spawn) {
+    // Everything floating pops, one after another, and a new wave comes up.
+    let i = 0;
+    for (const f of [...floaters]) {
+      if (f.el.classList.contains("gift")) continue; // a gift stays to be opened
+      floaters.delete(f);
+      later(() => { const [x, y] = center(f.el); popSound(); burst(x, y, FESTIVE, 12, 14); f.el.remove(); }, i++ * 70);
+    }
+    later(() => { if (game === name) { g.spawn(); later(() => game === name && g.spawn(), 350); } }, i * 70 + 250);
+  } else if (name === "paint") {
+    wipePaper();
+  } else if (name === "count" || name === "sizes" || name === "puzzle") {
+    // Everything flies off and a new round comes.
+    timers.forEach(clearTimeout); timers = []; GAMES.sizes.next = 0;
+    whoosh();
+    stage.querySelectorAll(".item, .total, .piece").forEach(it => {
+      const a = Math.random() * Math.PI * 2;
+      it.animate([{ opacity: 1 }, { transform: `translate(${Math.cos(a) * 70}vmin,${Math.sin(a) * 70}vmin) rotate(${(Math.random() - .5) * 720}deg)`, opacity: 0 }],
+        { duration: 450, easing: "ease-in", fill: "forwards" });
+    });
+    later({ count: countRound, sizes: sizesRound, puzzle: puzzleRound }[name], 480);
+  } else if (name === "mixing") {
+    // The bowl splashes out its paint, ready for new colors.
+    const b = stage.querySelector(".bowl"), p = stage.querySelector(".paint"), c = p && p.style.backgroundColor;
+    if (b) wiggle(b);
+    if (g.empty && g.empty() && b) { const [x, y] = center(b); whoosh(); burst(x, y, c, 34, 18); }
+  }
+}
+
+// ---------- Surprises ----------
+const STK = JSON.parse(localStorage.getItem("popStickers") || "{}");
+const jump = [{ transform: "translateY(0)" }, { transform: "translateY(-6vmin) scale(1.08)" }, { transform: "translateY(0)" }];
+let surpriseT = 0;
+/** A gift comes now and then: the first after 15 to 30 s, then every 35 to 60 s. */
+function planSurprise(first) {
+  clearTimeout(surpriseT);
+  if (!S.surprises) return;
+  surpriseT = setTimeout(() => { if (game) { surprise(); planSurprise(); } }, (first ? 15 + Math.random() * 15 : 35 + Math.random() * 25) * 1000);
+}
+function surprise() {
+  const g = GAMES[game], w = Math.min(innerWidth, innerHeight) * .3;
+  const b = el("div", "gift", "<span>🎁</span>");
+  b.style.cssText += `width:${w}px;height:${w}px;font-size:${w * .8}px`;
+  if (S.sounds) [880, 1175, 1568].forEach((f, i) => tone(f, i * .08, .25, "triangle", .1)); // a twinkle: look!
+  if (g.spawn) { float(b, w, w, e => openGift(...center(e))); return; }
+  // In the other games it bounces in at a side and waits a while.
+  const left = Math.random() < .5, x = left ? innerWidth * .04 : innerWidth * .96 - w, y = innerHeight * (.12 + Math.random() * .12);
+  b.style.transform = `translate(${x}px,${y}px)`;
+  b.animate([{ transform: `translate(${left ? -w * 1.5 : innerWidth + w * .5}px,${y}px)` }, { transform: `translate(${x}px,${y}px)` }],
+    { duration: 650, easing: "cubic-bezier(.3,1.5,.5,1)" });
+  b.addEventListener("pointerdown", e => {
+    e.stopPropagation();
+    if (b.dataset.gone) return; b.dataset.gone = 1;
+    const [cx, cy] = center(b); b.remove(); openGift(cx, cy);
+  });
+  stage.append(b);
+  setTimeout(() => {
+    if (!b.isConnected || b.dataset.gone) return; b.dataset.gone = 1;
+    b.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 500, fill: "forwards" }).onfinish = () => b.remove();
+  }, 10000);
+}
+let endReveal = null; // takes the friend away at once, when leaving the game
+function openGift(x, y) {
+  if (endReveal) endReveal();
+  stopVoice();
+  if (navigator.vibrate) navigator.vibrate([40, 50, 40, 50, 200]);
+  burst(x, y, ["#fde047", "#fbbf24", "#f472b6", "#60a5fa"], 36, 16);
+  if (S.sounds) [523, 659, 784, 1047, 784, 1047].forEach((f, i) => tone(f, i * .1, i === 5 ? .6 : .2, "triangle", .16));
+  // Friends not found yet come first.
+  const fresh = FRIENDS.filter(f => !STK[f.k]), f = pick(fresh.length ? fresh : FRIENDS);
+  STK[f.k] = (STK[f.k] || 0) + 1; localStorage.setItem("popStickers", JSON.stringify(STK)); updateBook();
+  const r = el("div", "reveal", `<div class="rays"></div><div class="friend">${f.e}</div>`), fr = r.lastChild;
+  $("#play").append(r);
+  r.animate([{ opacity: 0 }, { opacity: 1 }], 250);
+  fr.animate([
+    { transform: `translate(${x - innerWidth / 2}px,${y - innerHeight / 2}px) scale(.1) rotate(-30deg)` },
+    { transform: "translate(0,0) scale(1.15) rotate(8deg)", offset: .7 }, { transform: "none" },
+  ], { duration: 700, easing: "ease-out" });
+  setTimeout(() => closing || confetti(), 300);
+  setTimeout(() => { if (!closing) { say(f.k); fr.animate(jump, { duration: 600, easing: "ease-out" }); } }, 1100);
+  let closing = false;
+  endReveal = () => { closing = true; endReveal = null; r.remove(); };
+  const close = () => {
+    if (closing) return; closing = true;
+    fr.animate([{ transform: "none" }, { transform: "translateY(-120vh) rotate(25deg) scale(.5)" }], { duration: 500, easing: "ease-in", fill: "forwards" });
+    r.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 500, fill: "forwards" }).onfinish = () => r.remove();
+  };
+  setTimeout(() => r.addEventListener("pointerdown", e => { e.stopPropagation(); close(); }), 1500);
+  setTimeout(close, 4800);
+}
+
+// Sticker book: every friend found, the others as shadows to find.
+function updateBook() {
+  const n = FRIENDS.filter(f => STK[f.k]).length, b = $("#bookN");
+  b.textContent = n; b.style.display = n ? "" : "none";
+}
+function renderBook() {
+  const g = $("#stGrid"); g.innerHTML = "";
+  FRIENDS.forEach((f, i) => {
+    const n = STK[f.k] || 0, s = el("button", "sticker" + (n ? "" : " no"), `<span>${f.e}</span>${n > 1 ? `<b>×${n}</b>` : ""}`);
+    s.animate([{ transform: "scale(0)" }, { transform: "scale(1)" }], { duration: 300, delay: i * 50, easing: "cubic-bezier(.3,1.6,.5,1)", fill: "backwards" });
+    s.addEventListener("pointerdown", e => {
+      e.stopPropagation();
+      if (!n) { wiggle(s); return; }
+      say(f.k); popSound();
+      s.firstChild.animate(jump, { duration: 500, easing: "ease-out" });
+      const [x, y] = center(s); burst(x, y, FESTIVE, 10, 10);
+    });
+    g.append(s);
+  });
+}
+
+// Tapping a cloud makes it rain, and sometimes a rainbow comes out.
+document.querySelectorAll(".cloud").forEach(c => c.addEventListener("pointerdown", e => {
+  e.stopPropagation();
+  const [x, y] = center(c);
+  c.animate([{ scale: 1 }, { scale: 1.3 }, { scale: 1 }], { duration: 400, easing: "ease-out" });
+  if (S.sounds) tone(700, 0, .15, "sine", .15, 1200);
+  for (let i = 0; i < 16; i++) {
+    const d = el("div", "spark"), dx = x + (Math.random() - .5) * 60, s = 6 + Math.random() * 4;
+    d.style.cssText = `width:${s}px;height:${s * 1.8}px;background:#60a5fa`;
+    document.body.append(d);
+    d.animate([{ transform: `translate(${dx}px,${y + 10}px)`, opacity: 1 }, { transform: `translate(${dx}px,${y + innerHeight * .4}px)`, opacity: 0 }],
+      { duration: 700 + Math.random() * 300, delay: i * 50, easing: "ease-in", fill: "backwards" }).onfinish = () => d.remove();
+  }
+  if (Math.random() < .4) {
+    const rb = el("div", "spark", "🌈"), s = Math.min(innerWidth, innerHeight) * .3;
+    rb.style.cssText = `font-size:${s}px;line-height:1;border-radius:0`;
+    document.body.append(rb);
+    rb.animate([
+      { transform: `translate(${x - s / 2}px,${y}px) scale(0)`, opacity: 1 },
+      { transform: `translate(${x - s / 2}px,${y + s * .3}px) scale(1)`, opacity: 1, offset: .3 },
+      { transform: `translate(${x - s / 2}px,${y + s * .3}px) scale(1)`, opacity: 0 },
+    ], { duration: 2200, easing: "ease-out" }).onfinish = () => rb.remove();
+    if (S.sounds) [784, 988, 1175, 1568].forEach((f, i) => tone(f, .3 + i * .09, .3, "triangle", .1));
+  }
+}));
+
+// ---------- Wiring ----------
+$("#book").addEventListener("click", () => { renderBook(); show("stickers"); });
+homeButton($("#stBack"), stopVoice);
+updateBook();
+document.querySelectorAll("[data-game]").forEach(b => b.addEventListener("click", () => startGame(b.dataset.game)));
+homeButton($("#back"), stopGame);
+$("#shapesTile").innerHTML = `${shapeSvg("star", "#facc15")}<small>${shapeSvg("circle", "#ef4444")}${shapeSvg("triangle", "#3b82f6")}${shapeSvg("square", "#22c55e")}</small>`;
+holdButton($("#gear"), 1500, () => { stopGame(); renderParent(); show("parent"); }, "Parents: hold, or tap 3 times");
+$("#closeParent").onclick = () => { stopVoice(); show("home"); };
+$("#recordAll").onclick = recordAll;
+document.addEventListener("contextmenu", e => e.preventDefault());
+if (window.speechSynthesis) speechSynthesis.getVoices();
+loadRecs();
+</script>
+</body>
+</html>

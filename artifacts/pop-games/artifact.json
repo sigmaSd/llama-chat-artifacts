@@ -1,0 +1,25 @@
+{
+  "slug": "pop-games",
+  "name": "Pop Games",
+  "icon": "🎈",
+  "color": "#8fd3ff",
+  "description": "Nine simple games for toddlers, with the words spoken in Arabic: pop numbers, letters, colors and shapes, count things, tell big from small, mix colors, fit shapes into their holes, and finger paint. Surprise gifts bring animal stickers to collect. Parents can record each word in their own voice, and choose how many numbers, letters and colors appear.",
+  "category": "Learning",
+  "changes": "",
+  "author": "sigmaSd",
+  "authorId": 22427111,
+  "version": 1,
+  "updated": "2026-12-22",
+  "license": "MIT",
+  "page": "index.html",
+  "folder": "pop-numbers",
+  "sites": [],
+  "uses": [
+    "the camera or microphone"
+  ],
+  "screenshots": [
+    "1.jpg",
+    "2.jpg",
+    "3.jpg"
+  ]
+}
