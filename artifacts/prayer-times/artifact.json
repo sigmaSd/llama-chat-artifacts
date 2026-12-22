@@ -1,0 +1,28 @@
+{
+  "slug": "prayer-times",
+  "name": "Prayer times",
+  "icon": "🕌",
+  "color": "#0f1420",
+  "description": "Shows the day's prayer times and a countdown to the next one, with a month table, the Hijri date and a Qibla compass. Each prayer can ring like an alarm, send a notification or stay off, with extra reminders before or after it; the reminders are written in Arabic. It starts on Makkah: choose your city or use your location in Settings, along with the calculation method.",
+  "category": "Religion",
+  "changes": "",
+  "author": "sigmaSd",
+  "authorId": 22427111,
+  "version": 1,
+  "updated": "2026-12-22",
+  "license": "MIT",
+  "page": "prayer-times.html",
+  "folder": "",
+  "sites": [
+    "api.aladhan.com"
+  ],
+  "uses": [
+    "notifications",
+    "running by itself on a schedule",
+    "your location"
+  ],
+  "screenshots": [
+    "1.jpg",
+    "2.jpg"
+  ]
+}
