@@ -122,8 +122,10 @@ export function read(zipped: Map<string, Buffer>): Submission | { errors: string
   if (screenshots.size < 1 || screenshots.size > 4) errors.push("It needs 1 to 4 screenshots.");
   const page = String(info.page ?? "");
   if (!files.has(page) || !/\.html?$/i.test(page)) errors.push("Its first page isn't in the .zip.");
-  const folder = String(info.folder ?? "");
-  if (folder && !safePath(folder)) errors.push("Its folder's name isn't allowed.");
+  // A page made in a chat has only the chat's own folder (.chats/…), which says nothing: it goes without, and
+  // the app does the same (Outside.folder).
+  const made = String(info.folder ?? "");
+  const folder = safePath(made) ? made : "";
 
   const code = [...files]
     .filter(([p]) => TEXT.has(ext(p)))
@@ -228,7 +230,7 @@ const USES: [string, RegExp][] = [
   ["your model", /\bllamachat\s*\.\s*ask\b/],
   ["the camera or microphone", /\bgetUserMedia\b/],
   ["notifications", /\bllamachat\s*\.\s*(?:notify|reminders)\b|\bnew\s+Notification\b/],
-  ["running by itself on a schedule", /\bllamachat\s*\.\s*wake\b/],
+  ["running by itself on a schedule", /\bllamachat\s*\.\s*(?:wake|onWake)\b/],
 ];
 const TOOLS: Record<string, string> = {
   read_calendar: "your calendar",
@@ -238,8 +240,18 @@ const TOOLS: Record<string, string> = {
   get_location: "your location",
 };
 
+/** The code with the app's object under its own name: pages often keep it in a variable (const LC = window.llamachat). */
+function named(code: string): string {
+  const names = [...code.matchAll(/([\w$]+)\s*=(?!=)[^;\n]*?\bllamachat\b(?!\s*\??\.)/g)].map((m) => m[1]!);
+  let out = code.replace(/\bllamachat\s*\?\./g, "llamachat.");
+  for (const name of new Set(names))
+    out = out.replace(new RegExp(`(?<![\\w$.])${name.replaceAll("$", "\\$")}\\s*\\??\\.`, "g"), "llamachat.");
+  return out;
+}
+
 /** What it uses of the phone and the app, in words. */
-export function usesIn(code: string): string[] {
+export function usesIn(text: string): string[] {
+  const code = named(text);
   const uses = new Set(USES.filter(([, r]) => r.test(code)).map(([u]) => u));
   for (const m of code.matchAll(/\bllamachat\s*\.\s*tool\s*\(\s*(["'`])(\w+)\1/g))
     uses.add(TOOLS[m[2]!] ?? `the ${m[2]!.replaceAll("_", " ")} tool`);

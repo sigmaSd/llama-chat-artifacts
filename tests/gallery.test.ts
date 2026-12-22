@@ -130,6 +130,25 @@ test("code: websites and uses, as the app reads them", () => {
   expect(slugOf("Thé à la menthe !")).toBe("the-a-la-menthe");
 });
 
+test("code: the app's object under another name", () => {
+  const page = `const LC = typeof llamachat !== 'undefined' ? llamachat : null;
+    await LC.ask(q, {local: true}); LC.tool('call', {to: n}); LC?.tool("get_location", {}); llamachat.onWake(plan)`;
+  expect(usesIn(page).toSorted()).toEqual([
+    "running by itself on a schedule",
+    "the call tool",
+    "your location",
+    "your model",
+  ]);
+  // A test of it isn't a name for it.
+  expect(usesIn("const hasApp = !!window.llamachat; hasApp.ask")).toEqual(["your model"]);
+  expect(usesIn("x = 1; x.ask(1); other.tool('call')")).toEqual([]);
+});
+
+test("submission: a page made in a chat goes without the chat's folder", () => {
+  const s = read(sent({ info: { folder: ".chats/7e6aecd0-a11d-4c28-bc3c-1fae7985994a" } }));
+  expect("errors" in s ? s.errors : s.artifact.folder).toBe("");
+});
+
 test("gallery: a new one, its update, and someone else's name", () => {
   const root = gallery();
   const first = take(root, zip(sent()), me, "2026-12-22");
