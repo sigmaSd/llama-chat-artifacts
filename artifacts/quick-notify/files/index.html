@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Notify</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: system-ui, sans-serif;
+    background: #121212;
+    color: #eee;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    padding: 20px;
+  }
+  h1 { font-size: 1.4rem; margin-bottom: 16px; }
+  textarea {
+    width: 100%;
+    min-height: 120px;
+    font-size: 1.05rem;
+    padding: 12px;
+    border-radius: 12px;
+    border: 1px solid #333;
+    background: #1e1e1e;
+    color: #eee;
+    resize: vertical;
+  }
+  textarea:focus { outline: 2px solid #4f8cff; border-color: transparent; }
+  input[type=text] {
+    width: 100%;
+    font-size: 1rem;
+    padding: 12px;
+    border-radius: 12px;
+    border: 1px solid #333;
+    background: #1e1e1e;
+    color: #eee;
+    margin-top: 12px;
+  }
+  input[type=text]:focus { outline: 2px solid #4f8cff; border-color: transparent; }
+  button {
+    margin-top: 16px;
+    padding: 16px;
+    font-size: 1.1rem;
+    font-weight: 600;
+    border: none;
+    border-radius: 12px;
+    background: #4f8cff;
+    color: #fff;
+    cursor: pointer;
+  }
+  button:active { transform: scale(0.98); }
+  button:disabled { background: #333; color: #888; }
+  #status { margin-top: 14px; text-align: center; color: #8f8; min-height: 1.2em; }
+  label { display: block; margin-top: 14px; font-size: 0.85rem; color: #aaa; margin-bottom: 4px; }
+
+  /* Editing bar */
+  .editbar {
+    margin-top: 14px;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    background: #1b2434; border: 1px solid #2f4467; border-radius: 10px;
+    padding: 8px 10px; font-size: 0.85rem; color: #9dc0ff;
+  }
+  .editbar[hidden] { display: none; }
+  #cancelEdit {
+    margin: 0; padding: 6px 12px; font-size: 0.8rem; font-weight: 600;
+    background: #2a2a2a; color: #ccc; border-radius: 8px; white-space: nowrap;
+  }
+
+  /* History */
+  .history-head {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-top: 28px; margin-bottom: 10px;
+  }
+  .history-head h2 { font-size: 1rem; color: #aaa; font-weight: 600; }
+  #clearBtn {
+    margin: 0; padding: 6px 12px; font-size: 0.8rem; font-weight: 500;
+    background: #2a2a2a; color: #aaa; border-radius: 8px;
+  }
+  #history { display: flex; flex-direction: column; gap: 10px; }
+  .item {
+    background: #1e1e1e; border: 1px solid #2c2c2c; border-radius: 12px;
+    padding: 12px 14px; display: flex; flex-direction: column; gap: 6px;
+  }
+  .item.editing { border-color: #4f8cff; background: #1c2536; }
+  .item .top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .item .t { font-size: 0.95rem; font-weight: 600; color: #7fb0ff; }
+  .item .meta { display: flex; align-items: baseline; gap: 6px; }
+  .item .time { font-size: 0.75rem; color: #777; white-space: nowrap; }
+  .item .note {
+    font-size: 0.68rem; color: #8f8; border: 1px solid #2c4a2c;
+    border-radius: 6px; padding: 1px 5px; white-space: nowrap;
+  }
+  .item .note.edited { color: #ffc773; border-color: #4a3f2c; }
+  .item .body { font-size: 0.95rem; color: #ddd; white-space: pre-wrap; word-break: break-word; }
+  .item .actions { display: flex; gap: 8px; margin-top: 4px; }
+  .item button {
+    margin: 0; padding: 8px 14px; font-size: 0.85rem; font-weight: 600; border-radius: 8px;
+  }
+  .resend { background: #4f8cff; }
+  .reuse { background: #2a2a2a; color: #aaa; }
+  .empty { color: #666; font-size: 0.9rem; padding: 6px 2px; }
+</style>
+</head>
+<body>
+  <h1>🔔 Quick Notify</h1>
+
+  <label for="title">Title (optional)</label>
+  <input type="text" id="title" placeholder="Notification title">
+
+  <label for="text">Message</label>
+  <textarea id="text" placeholder="Type your message..." autofocus></textarea>
+
+  <div id="editBar" class="editbar" hidden>
+    <span>Editing a saved message — sending updates it in History.</span>
+    <button id="cancelEdit">Cancel</button>
+  </div>
+
+  <button id="notifyBtn">Notify</button>
+  <div id="status"></div>
+
+  <div class="history-head">
+    <h2>History</h2>
+    <button id="clearBtn">Clear</button>
+  </div>
+  <div id="history"></div>
+
+<script>
+  const btn = document.getElementById('notifyBtn');
+  const status = document.getElementById('status');
+  const textEl = document.getElementById('text');
+  const titleEl = document.getElementById('title');
+  const historyEl = document.getElementById('history');
+  const clearBtn = document.getElementById('clearBtn');
+  const editBar = document.getElementById('editBar');
+  const cancelEdit = document.getElementById('cancelEdit');
+
+  const KEY = 'notify-history';
+  const MAX = 30;
+  let history = [];
+  let editingId = null;   // id of the saved message being edited, or null
+
+  function uid() {
+    return Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 7);
+  }
+
+  function loadHistory() {
+    try { history = JSON.parse(localStorage.getItem(KEY)) || []; }
+    catch (e) { history = []; }
+    if (!Array.isArray(history)) history = [];
+    let changed = false;
+    history.forEach(item => {
+      if (!item.id) { item.id = uid(); changed = true; }
+    });
+    if (changed) saveHistory();
+  }
+  function saveHistory() {
+    try { localStorage.setItem(KEY, JSON.stringify(history)); } catch (e) {}
+  }
+
+  function fmtTime(ts) {
+    const d = new Date(ts);
+    const now = new Date();
+    const sameDay = d.toDateString() === now.toDateString();
+    const time = d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    if (sameDay) return time;
+    return d.toLocaleDateString([], { month: 'short', day: 'numeric' }) + ' ' + time;
+  }
+
+  function flash(msg, ok) {
+    status.style.color = ok ? '#8f8' : '#f88';
+    status.textContent = msg;
+    setTimeout(() => { status.textContent = ''; }, 2000);
+  }
+
+  function renderHistory() {
+    historyEl.innerHTML = '';
+    if (!history.length) {
+      const p = document.createElement('div');
+      p.className = 'empty';
+      p.textContent = 'Nothing sent yet.';
+      historyEl.appendChild(p);
+      return;
+    }
+    history.forEach(item => {
+      const div = document.createElement('div');
+      div.className = 'item' + (item.id === editingId ? ' editing' : '');
+
+      const top = document.createElement('div');
+      top.className = 'top';
+      const t = document.createElement('span');
+      t.className = 't';
+      t.textContent = item.title || 'Notification';
+      const meta = document.createElement('span');
+      meta.className = 'meta';
+      const time = document.createElement('span');
+      time.className = 'time';
+      time.textContent = fmtTime(item.ts);
+      meta.appendChild(time);
+      if (item.note) {
+        const note = document.createElement('span');
+        note.className = 'note' + (item.note === 'edited' ? ' edited' : '');
+        note.textContent = item.note;
+        meta.appendChild(note);
+      }
+      top.appendChild(t);
+      top.appendChild(meta);
+
+      const body = document.createElement('div');
+      body.className = 'body';
+      body.textContent = item.text;
+
+      const actions = document.createElement('div');
+      actions.className = 'actions';
+
+      const resend = document.createElement('button');
+      resend.className = 'resend';
+      resend.textContent = 'Resend';
+      resend.onclick = async () => {
+        resend.disabled = true;
+        try {
+          await llamachat.notify(item.title || 'Notification', item.text);
+          flash('Resent ✓', true);
+          item.note = 'resent';
+          bumpToTop(item);
+        } catch (e) {
+          flash('Failed: ' + e.message, false);
+        }
+        resend.disabled = false;
+      };
+
+      const reuse = document.createElement('button');
+      reuse.className = 'reuse';
+      reuse.textContent = 'Edit & reuse';
+      reuse.onclick = () => {
+        titleEl.value = item.title || '';
+        textEl.value = item.text;
+        setEditing(item.id);
+        bumpToTop(item);
+        textEl.focus();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      };
+
+      actions.appendChild(resend);
+      actions.appendChild(reuse);
+
+      div.appendChild(top);
+      div.appendChild(body);
+      div.appendChild(actions);
+      historyEl.appendChild(div);
+    });
+  }
+
+  // Move an existing message to the top of History (newest first) and refresh it.
+  function bumpToTop(item) {
+    history = history.filter(i => i !== item);
+    item.ts = Date.now();
+    history.unshift(item);
+    if (history.length > MAX) history.length = MAX;
+    saveHistory();
+    renderHistory();
+  }
+
+  function addToHistory(title, text) {
+    const item = { id: uid(), title, text, ts: Date.now() };
+    history.unshift(item);
+    if (history.length > MAX) history.length = MAX;
+    saveHistory();
+    renderHistory();
+    return item;
+  }
+
+  function setEditing(id) {
+    editingId = id;
+    const on = !!id;
+    editBar.hidden = !on;
+    btn.textContent = on ? 'Send edit' : 'Notify';
+    renderHistory();
+  }
+
+  cancelEdit.addEventListener('click', () => {
+    setEditing(null);
+    titleEl.value = '';
+    textEl.value = '';
+    flash('Edit cancelled', true);
+  });
+
+  btn.addEventListener('click', async () => {
+    const text = textEl.value.trim();
+    const title = titleEl.value.trim() || 'Notification';
+    if (!text) {
+      status.style.color = '#f88';
+      status.textContent = 'Type a message first';
+      return;
+    }
+    btn.disabled = true;
+    let message = 'Notification sent ✓';
+    let editing = false;
+    try {
+      await llamachat.notify(title, text);
+      const existing = editingId ? history.find(i => i.id === editingId) : null;
+      if (existing) {
+        existing.title = title;
+        existing.text = text;
+        existing.note = 'edited';
+        bumpToTop(existing);
+        editing = true;
+        message = 'Edited message sent ✓';
+      } else {
+        addToHistory(title, text);
+      }
+      setEditing(null);
+      textEl.value = '';
+      flash(message, true);
+    } catch (e) {
+      flash('Failed: ' + e.message, false);
+    }
+    btn.disabled = false;
+  });
+
+  clearBtn.addEventListener('click', () => {
+    history = [];
+    setEditing(null);
+    saveHistory();
+    renderHistory();
+  });
+
+  textEl.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) btn.click();
+  });
+
+  loadHistory();
+  renderHistory();
+</script>
+</body>
+</html>
