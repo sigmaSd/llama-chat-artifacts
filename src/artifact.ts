@@ -298,6 +298,7 @@ const USES: [string, RegExp][] = [
   ["notifications", /\bllamachat\s*\.\s*(?:notify|reminders)\b|\bnew\s+Notification\b/],
   ["pinging addresses", /\bllamachat\s*\.\s*ping\b/],
   ["running by itself on a schedule", /\bllamachat\s*\.\s*(?:wake|onWake)\b/],
+  ["what you share to it from other apps", /\bllamachat\s*\.\s*onShare\b/],
 ];
 const TOOLS: Record<string, string> = {
   read_calendar: "your calendar",

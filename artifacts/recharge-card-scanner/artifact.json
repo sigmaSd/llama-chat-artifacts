@@ -20,6 +20,7 @@
   ],
   "uses": [
     "the camera or microphone",
+    "what you share to it from other apps",
     "the call tool",
     "the copy text tool"
   ],

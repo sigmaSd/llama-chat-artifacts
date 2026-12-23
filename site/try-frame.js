@@ -307,6 +307,7 @@
       unlock: () => (note("On the phone, this asks for your fingerprint."), Promise.resolve(true)),
       hidden: false,
       onWake: () => {},
+      onShare: () => {},
       wake: { daily: wake, weekly: wake, status: () => null },
       reminders: {
         list: () => reminders,
