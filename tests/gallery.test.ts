@@ -270,6 +270,13 @@ test("gallery: how it's tried is kept by an update from an app that doesn't ask"
   expect(sampleIn(root, "water-tracker")).toBeNull();
 });
 
+test("Hugging Face comes with the server it sends big files from", () => {
+  expect(sitesIn("fetch('https://huggingface.co/x/resolve/main/m.onnx')")).toEqual([
+    "huggingface.co",
+    "us.aws.cdn.hf.co",
+  ]);
+});
+
 test("try: a stranger's page is never a page of the website", () => {
   const root = gallery();
   const t = take(root, zip(withSample({ ...sample, storage: { x: "</script><b>" } })), me, "2026-12-22");
@@ -290,6 +297,10 @@ test("try: a stranger's page is never a page of the website", () => {
   const csp = /content="(default-src[^"]+)"/.exec(framePage(t.artifact))![1]!;
   expect(csp).toContain("default-src 'self' https://api.water.example wss://api.water.example data:");
   expect(csp).not.toMatch(/https:(?!\/\/)|\*/);
+  // (Hugging Face sends big files from its own servers)
+  expect(framePage({ ...t.artifact, sites: ["huggingface.co"] })).toContain(
+    "wss://huggingface.co https://*.hf.co data:",
+  );
   expect(tryPage(t.artifact)).toContain("frame-src 'self'");
   const script = readFileSync(new URL("../site/try.js", import.meta.url), "utf8");
   expect(script).toContain('setAttribute("sandbox"');

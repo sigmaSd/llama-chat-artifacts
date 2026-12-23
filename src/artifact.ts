@@ -286,6 +286,9 @@ export function sitesIn(code: string): string[] {
     const host = m[1]!.toLowerCase().replace(/:443$/, "");
     if (host !== "appassets.androidplatform.net" && !host.endsWith(".invalid")) found.add(host);
   }
+  // Hugging Face sends big files from here. The app (up to 0.4.15) holds a page to the names it's given, and can't
+  // tell the user of this one: the browser says only where the page asked.
+  if (found.has("huggingface.co")) found.add("us.aws.cdn.hf.co");
   return [...found].toSorted();
 }
 

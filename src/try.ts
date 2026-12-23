@@ -1,5 +1,6 @@
 // "Try it": an artifact running on its page of the website, in a frame, with what only Llama Chat has stood in for
-// (site/try-frame.js). Nothing is kept, and no model is there.
+// (site/try-frame.js, and try-store.js for the browser's database). Nothing is kept, and no model is there. The
+// camera, the location, links and files are the page's around it (site/try.js), which asks first.
 //
 // The website shares its address with other pages of the same GitHub account, and artifacts are strangers' code: a
 // page of theirs opened at that address could read what those keep. So their pages are never files of the website.
@@ -40,12 +41,17 @@ export function tryJson(a: Artifact, files: Map<string, Buffer>, sample: Sample 
   }).replaceAll("<", "\\u003c");
 }
 
+/** Websites that send a big file from servers of their own, under another name than the one the code has. */
+const SERVERS: Record<string, string> = { "huggingface.co": "*.hf.co" };
+
 /** The frame's page, one per artifact for its websites. It's ours: the artifact's comes in from try.json. */
 export function framePage(a: Artifact): string {
   // No frames in it: in one, a page gets back what try-frame.js took away (WebRTC, which no address list holds).
   // frame-src doesn't cover srcdoc: Trusted Types let try-frame.js refuse that. An artifact's page can't replace
   // the "default" policy, as only one may be made.
-  const web = a.sites.map((s) => ` https://${s} wss://${s}`).join("");
+  const web = a.sites
+    .map((s) => ` https://${s} wss://${s}${Object.hasOwn(SERVERS, s) ? ` https://${SERVERS[s]}` : ""}`)
+    .join("");
   const ok = `'self'${web}`;
   return `<!doctype html>
 <html>
@@ -54,6 +60,7 @@ export function framePage(a: Artifact): string {
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta http-equiv="Content-Security-Policy" content="default-src ${ok} data: blob: 'unsafe-inline' 'unsafe-eval'; frame-src 'none'; require-trusted-types-for 'script'; trusted-types default; object-src 'none'; base-uri 'none'; form-action 'none'" />
     <meta name="robots" content="noindex" />
+    <script src="${"../".repeat(3)}try-store.js"></script>
     <script src="${"../".repeat(3)}try-frame.js"></script>
   </head>
 </html>

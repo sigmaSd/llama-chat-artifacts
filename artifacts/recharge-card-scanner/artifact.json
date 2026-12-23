@@ -16,6 +16,7 @@
   "sites": [
     "cdn.jsdelivr.net",
     "huggingface.co",
+    "us.aws.cdn.hf.co",
     "web.dev"
   ],
   "uses": [

@@ -359,6 +359,49 @@ h2 {
   background: #fff;
   color: #1d1f24;
 }
+.ask {
+  width: min(380px, calc(100% - 32px));
+  box-sizing: border-box;
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--surface);
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.ask::backdrop {
+  background: rgb(0 0 0 / 0.5);
+}
+.ask h2 {
+  margin: 0;
+  font-size: 19px;
+}
+.ask p {
+  margin: 10px 0 0;
+  font-size: 15px;
+  line-height: 1.45;
+}
+.ask p:last-child {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 18px;
+}
+.ask .button {
+  font: inherit;
+  font-weight: 600;
+  border: none;
+  padding: 9px 18px;
+  cursor: pointer;
+}
+.ask button:not(.button) {
+  font: inherit;
+  color: var(--accent);
+  background: none;
+  border: none;
+  padding: 8px 12px;
+  cursor: pointer;
+}
 @media (max-width: 600px) {
   .trying .top {
     display: none;
