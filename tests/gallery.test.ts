@@ -303,8 +303,10 @@ test("try: a stranger's page is never a page of the website", () => {
   );
   expect(tryPage(t.artifact)).toContain("frame-src 'self'");
   const script = readFileSync(new URL("../site/try.js", import.meta.url), "utf8");
-  expect(script).toContain('setAttribute("sandbox"');
-  expect(script).not.toMatch(/sandbox",.*allow-(?:same-origin|popups|top-navigation|downloads)/);
+  const sandbox = [...script.matchAll(/"sandbox",\s*"([^"]*)"/g)].map((m) => m[1]!);
+  expect(sandbox).toHaveLength(1);
+  expect(sandbox[0]).toMatch(/^allow-scripts /);
+  expect(sandbox[0]).not.toMatch(/same-origin|popups|top-navigation|downloads/);
   expect(artifactPage(t.artifact)).toContain("Try it here");
   expect(artifactPage({ ...t.artifact, try: "off" })).not.toContain("Try it here");
 });

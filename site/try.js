@@ -307,9 +307,9 @@ const FILES =
 async function save({ name: called, file }) {
   if (!(file instanceof Blob)) throw new TypeError("Not a file");
   const type = file.type.split(";")[0].trim();
-  // oxlint-disable-next-line no-control-regex
   const as =
     String(called)
+      // oxlint-disable-next-line no-control-regex
       .replace(/[\\/:*?"<>|\u0000-\u001f\u202a-\u202e\u2066-\u2069]+/g, " ")
       .trim()
       .slice(-80) || "file";
