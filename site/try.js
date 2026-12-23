@@ -155,12 +155,13 @@ async function devices(want, port) {
     for (const track of stream.getTracks()) {
       const kind = track.kind;
       tracks[kind] = track;
+      const how = await (kind === "video" ? watch(track, port) : listen(track));
+      if (kind === "video") await lights(track);
       told[kind] = {
         label: kind === "video" ? "Camera" : "Microphone",
         can: known(track.getCapabilities?.()),
         now: known(track.getSettings()),
       };
-      const how = await (kind === "video" ? watch(track, port) : listen(track));
       send ??= how.send;
       told[kind].sound = how.sound;
       offs[kind] = () => {
@@ -193,6 +194,17 @@ async function devices(want, port) {
   };
   port.postMessage({ open: told }, told.audio ? [told.audio.sound.line] : []);
   await send?.();
+}
+
+/**
+ * Whether the camera has a light. A phone's browser may know a moment after it opened, and pages ask only once: the
+ * back camera is given that moment.
+ */
+async function lights(track) {
+  const has = () => !!track.getCapabilities?.().torch;
+  if (phone && track.getSettings().facingMode !== "user")
+    for (let i = 0; i < 12 && !has(); i++) await new Promise((ok) => setTimeout(ok, 50));
+  return has();
 }
 
 /** The camera's pictures, each sent once the frame has drawn the last one and there's another. */
@@ -411,7 +423,7 @@ async function light({ on }) {
   running.add(off);
   lit = off;
   const [track] = stream.getVideoTracks();
-  if (from !== frame || !track.getCapabilities?.().torch) {
+  if (!(await lights(track)) || from !== frame) {
     off();
     throw new Error("This browser can't turn the flashlight on");
   }
