@@ -6,7 +6,7 @@
 <title>Recharge</title>
 <style>
 :root{--bg:#e4e7eb;--paper:#fff;--ink:#15181d;--dim:#5b636e;--line:#cdd2d8;--foil:#a7aeb7;--foil2:#99a1ab;--bad:#a11c1c;--op:#1769c2;--on:#fff}
-[data-op=oo]{--op:#c9151e}[data-op=or]{--op:#ff7900;--on:#1a0d00}
+[data-op=tt]{--op:#1769c2}[data-op=oo]{--op:#c9151e}[data-op=or]{--op:#ff7900;--on:#1a0d00}
 @media(prefers-color-scheme:dark){:root{--bg:#121417;--paper:#1f2328;--ink:#f1f3f5;--dim:#a0a8b3;--line:#3a4048;--foil:#59616b;--foil2:#4f5761;--bad:#ffb0b0}}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
@@ -47,7 +47,8 @@ svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-l
 
 .main{background:var(--op);color:var(--on);width:100%;min-height:60px;font-size:18px;border-radius:18px;margin-top:16px}
 .two{display:flex;gap:10px;margin-top:10px}.two button{flex:1;background:var(--paper);min-height:52px}
-.quiet{color:var(--dim);align-self:center;margin-top:6px}
+#others{margin-top:12px;font-size:14px;color:var(--dim);text-align:center}
+#others button{width:100%;margin-top:6px;color:var(--ink);border:1px solid var(--line);font-size:15px}
 #msg{margin-top:12px;text-align:center}#msg.bad{color:var(--bad)}
 
 .h{display:flex;align-items:center;gap:12px;border-top:1px solid var(--line);padding:6px 0}
@@ -98,6 +99,7 @@ svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-l
           <div id="cover" class="foil"></div>
         </div>
         <div id="count" class="dim"></div>
+        <div id="others" hidden></div>
       </div>
     </div>
     <div class="tear"></div>
@@ -105,7 +107,8 @@ svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-l
   </section>
 
   <button id="scan" class="main idle"><svg viewBox="0 0 24 24"><path d="M4 8V5a1 1 0 011-1h3M16 4h3a1 1 0 011 1v3M20 16v3a1 1 0 01-1 1h-3M8 20H5a1 1 0 01-1-1v-3M7 12h10"/></svg>Scan card</button>
-  <button id="type" class="quiet idle">Type the code instead</button>
+  <div class="two idle"><button id="pick"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.5"/><path d="M4 18l5-4 3 2 4-5 5 5"/></svg>From a photo</button><button id="type">Type the code</button></div>
+  <input id="file" type="file" accept="image/*" hidden>
 
   <button id="go" class="main res" hidden>Open dialer</button>
   <div class="two res" hidden><button id="copy">Copy</button><button id="again">Scan again</button></div>
@@ -152,13 +155,13 @@ function render(){
   $('count').textContent=c?c.length+' digits':'';
   $('dial').textContent=open&&c?ussd():OPS[op].pre+'code#';
   $('dial').classList.toggle('dim',!(open&&c));
-  $('go').disabled=$('copy').disabled=c.length<10;
+  $('go').disabled=$('copy').disabled=c.length<10||$('code').value.includes('?');
 }
 function show(result){
   for(const e of all('.res'))e.hidden=!result;
   for(const e of all('.idle'))e.hidden=result;
   if(!result){$('code').value='';photo=null;$('past').hidden=!hist.length}
-  msg('');render();
+  $('others').hidden=true;msg('');render();
 }
 function past(){
   $('hist').replaceChildren(...hist.map(h=>{
@@ -240,7 +243,7 @@ function cut(src,cx,cy,w,h,min=0){
   const c=document.createElement('canvas'),q=Math.max(1,min/w);c.width=Math.round(w*q);c.height=Math.round(h*q);
   c.getContext('2d').drawImage(src,cx-w/2,cy-h/2,w,h,0,0,c.width,c.height);return c;
 }
-const reader=()=>import('./ocr.js').then(async m=>{await m.load();put('rc.reader',1);return m.read});
+const reader=()=>import('./ocr.js').then(async m=>{await m.load();put('rc.reader',1);return m});
 if(get('rc.reader',0))setTimeout(()=>reader().catch(()=>{}),400);
 
 async function scan(){
@@ -261,7 +264,7 @@ async function scan(){
     fit();stage.classList.add('live');
     $('torch').hidden=!can.torch;$('torch').setAttribute('aria-pressed','false');
     if(can.focusMode?.includes('continuous'))track.applyConstraints({advanced:[{focusMode:'continuous'}]}).catch(()=>{});
-    const read=await ready;
+    const {read}=await ready;
     navigator.storage?.persist?.().catch(()=>{});
     if(me!==scanId)return;
     hint('Fit the recharge code in the frame');
@@ -290,11 +293,66 @@ async function scan(){
     stop();msg('Could not scan: '+(e?.name==='NotAllowedError'?'the camera was not allowed.':e?.message||e),true);
   }
 }
-$('scan').onclick=$('again').onclick=$('blank').onclick=scan;
-$('type').onclick=()=>result('',null);
+// A photo or a screenshot: every line of text in it is found, and the ones that can be a code are read three times.
+const fits=c=>OPS[op].len?c.length===OPS[op].len:c.length>=12&&c.length<=16;
+function busy(on){for(const id of ['scan','blank','pick','type'])$(id).disabled=on}
+function source(photos){$('again').textContent=photos?'Another photo':'Scan again';$('again').onclick=photos?pick:scan}
+function pick(){$('file').value='';$('file').click()}
+async function openPhoto(file){
+  let b;try{b=await createImageBitmap(file)}catch(e){throw new Error('this file does not open as a picture.')}
+  const k=Math.min(1,3200/Math.max(b.width,b.height)),c=document.createElement('canvas');
+  c.width=Math.max(1,Math.round(b.width*k));c.height=Math.max(1,Math.round(b.height*k));
+  const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.imageSmoothingQuality='high';g.drawImage(b,0,0,c.width,c.height);b.close();return c;
+}
+function choose(list,i,img,piece){
+  const r=list[i],w=r.line.w*1.12;
+  result(r.code,piece(img,r.line,w,w*.6,1000));
+  const n=OPS[op].len,rest=list.map((o,j)=>j).filter(j=>j!==i);
+  if(r.code.includes('?'))msg('A digit could not be read: put it in place of the ?',true);
+  else if(!fits(r.code))msg(n?OPS[op].name+' codes have '+n+' digits, this has '+r.code.length+'.':'This may not be the whole code.',true);
+  else if(r.same<3||r.sure<.8)msg('Compare it with the picture before dialing.');
+  $('others').hidden=!rest.length;
+  $('others').replaceChildren('Other numbers in this photo',...rest.map(j=>{const b=document.createElement('button');b.className='mono';b.textContent=group(list[j].code);b.onclick=()=>choose(list,j,img,piece);return b}));
+}
+async function fromPhoto(file){
+  stop();
+  const me=scanId;show(false);source(true);busy(true);
+  msg(get('rc.photos',0)?'Reading the photo…':'Getting the photo reader, first time only…');
+  try{
+    const img=await openPhoto(file),m=await reader();
+    let list=[];const good=r=>fits(r.code)&&!r.code.includes('?')&&r.sure>=.8;
+    list=await m.numbers(img);put('rc.photos',1);
+    if(me!==scanId)return;
+    if(!list.some(good)&&list.box){
+      msg('Looking closer…');
+      const l=await m.numbers(img,list.box);
+      if(me!==scanId)return;
+      if(l.some(good)||l.length>=list.length)list=l;
+    }
+    list=[...list.filter(good),...list.filter(r=>!good(r)&&fits(r.code)),...list.filter(r=>!fits(r.code))].slice(0,4);
+    if(list.length)choose(list,0,img,m.piece);
+    else{result('',img);msg('No code found. Zoom into the photo and type it.',true)}
+  }catch(e){if(me===scanId)msg('Could not read the photo: '+(e?.message||e),true)}
+  finally{if(me===scanId)busy(false)}
+}
+$('file').onchange=()=>{const f=$('file').files[0];if(f)fromPhoto(f)};
+$('pick').onclick=pick;
+// Shared to Recharge from another app: a photo or screenshot, or a text with the code in it.
+function shared({title,text,url,files}){
+  const f=files.find(f=>f.type.startsWith('image/'))||files[0];
+  if(f)return fromPhoto(f);
+  stop();busy(false);source(false);show(false);
+  const all=([title,text,url].join('\n').match(/\d(?:[ -]?\d){9,19}/g)||[]).map(s=>s.replace(/\D/g,'')),c=all.find(fits)||all[0];
+  if(!c)return msg('No code in what was shared.',true);
+  result(c,null);$('code').blur();
+  if(!fits(c))msg(OPS[op].len?OPS[op].name+' codes have '+OPS[op].len+' digits, this has '+c.length+'.':'This may not be the whole code.',true);
+}
+$('scan').onclick=$('blank').onclick=()=>{source(false);scan()};
+source(false);
+$('type').onclick=()=>{source(false);result('',null)};
 $('close').onclick=()=>show(false);
 $('code').oninput=()=>{msg('');render()};
-$('code').onblur=()=>{$('code').value=group(code())};
+$('code').onblur=()=>{$('code').value=group($('code').value.replace(/[^\d?]/g,''))};
 
 $('go').onclick=async()=>{
   const c=code();msg('');$('go').disabled=true;
@@ -310,6 +368,7 @@ $('copy').onclick=async()=>{
   catch(e){try{await navigator.clipboard.writeText(t);msg('Copied')}catch(_){msg('Could not copy: '+(e?.message||e),true)}}
 };
 past();show(false);
+window.llamachat?.onShare?.(shared);
 </script>
 </body>
 </html>

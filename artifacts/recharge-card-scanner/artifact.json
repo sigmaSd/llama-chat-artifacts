@@ -3,12 +3,12 @@
   "name": "Recharge card scanner",
   "icon": "📲",
   "color": "#1769c2",
-  "description": "Top up a prepaid phone in Tunisia without typing the long code: point the camera at the scratched card, and it reads the digits and opens the dialer with the full recharge number, ready to call. It works with Telecom, Ooredoo and Orange cards, and keeps a history of the codes you used. The card is read on the phone itself; the first scan downloads the reader (19 MB).",
+  "description": "Top up a prepaid phone in Tunisia without typing the long code: point the camera at the scratched card, or pick or share a photo of it, and it reads the digits and opens the dialer with the full recharge number, ready to call. It works with Telecom, Ooredoo and Orange cards, and keeps a history of the codes you used. The card is read on the phone itself; the first use downloads the reader (about 20 MB).",
   "category": "Tools",
-  "changes": "",
+  "changes": "Reads the code from a photo or screenshot, at any angle. Share a photo or a text with the code to Recharge from another app. Telecom codes now show in their own color in the history.",
   "author": "sigmaSd",
   "authorId": 22427111,
-  "version": 1,
+  "version": 2,
   "updated": "2026-12-23",
   "license": "MIT",
   "page": "index.html",
@@ -16,8 +16,7 @@
   "sites": [
     "cdn.jsdelivr.net",
     "huggingface.co",
-    "us.aws.cdn.hf.co",
-    "web.dev"
+    "us.aws.cdn.hf.co"
   ],
   "uses": [
     "the camera or microphone",
