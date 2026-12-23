@@ -1,0 +1,31 @@
+{
+  "slug": "recharge-card-scanner",
+  "name": "Recharge card scanner",
+  "icon": "📲",
+  "color": "#1769c2",
+  "description": "Top up a prepaid phone in Tunisia without typing the long code: point the camera at the scratched card, and it reads the digits and opens the dialer with the full recharge number, ready to call. It works with Telecom, Ooredoo and Orange cards, and keeps a history of the codes you used. The card is read on the phone itself; the first scan downloads the reader (19 MB).",
+  "category": "Tools",
+  "changes": "",
+  "author": "sigmaSd",
+  "authorId": 22427111,
+  "version": 1,
+  "updated": "2026-12-23",
+  "license": "MIT",
+  "page": "index.html",
+  "folder": "recharge",
+  "sites": [
+    "cdn.jsdelivr.net",
+    "huggingface.co",
+    "web.dev"
+  ],
+  "uses": [
+    "the camera or microphone",
+    "the call tool",
+    "the copy text tool"
+  ],
+  "screenshots": [
+    "1.jpg",
+    "2.jpg"
+  ],
+  "try": "empty"
+}
