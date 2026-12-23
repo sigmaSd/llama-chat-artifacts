@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="en" data-op="tt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Recharge</title>
+<style>
+:root{--bg:#e4e7eb;--paper:#fff;--ink:#15181d;--dim:#5b636e;--line:#cdd2d8;--foil:#a7aeb7;--foil2:#99a1ab;--bad:#a11c1c;--op:#1769c2;--on:#fff}
+[data-op=oo]{--op:#c9151e}[data-op=or]{--op:#ff7900;--on:#1a0d00}
+@media(prefers-color-scheme:dark){:root{--bg:#121417;--paper:#1f2328;--ink:#f1f3f5;--dim:#a0a8b3;--line:#3a4048;--foil:#59616b;--foil2:#4f5761;--bad:#ffb0b0}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif}
+main{max-width:480px;min-height:100dvh;margin:auto;padding:calc(14px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom));display:flex;flex-direction:column}
+header{display:flex;align-items:center;justify-content:space-between;min-height:48px;margin-bottom:12px}
+h1{font-size:22px;font-weight:700;margin:0}h2{font-size:15px;font-weight:600;color:var(--dim);margin:32px 0 4px}
+button{font:inherit;font-weight:600;color:inherit;background:none;border:0;border-radius:14px;min-height:48px;padding:8px 14px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px}
+button:disabled{opacity:.4}
+:focus-visible{outline:3px solid var(--op);outline-offset:2px}
+svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.mono{font-family:ui-monospace,monospace}
+.dim{color:var(--dim)}
+
+/* the card */
+.ticket{background:var(--paper);border-radius:18px}
+.ops{display:flex;gap:4px;padding:8px}
+.ops button{flex:1;font-size:15px;padding:8px 4px;color:var(--dim)}
+.ops button[aria-pressed=true]{background:var(--op);color:var(--on)}
+.body{padding:8px 16px 18px}
+.foil{background:repeating-linear-gradient(-35deg,var(--foil) 0 7px,var(--foil2) 7px 14px)}
+#blank{height:104px;border-radius:10px;display:flex;align-items:center;justify-content:center;width:100%}
+#blank span{background:var(--paper);color:var(--ink);border-radius:8px;padding:6px 14px;font-weight:600}
+#pic{display:block;width:100%;height:132px;border-radius:10px;background:#000;touch-action:none}
+.codebox{position:relative;margin-top:12px}
+#code{display:block;width:100%;border:0;border-bottom:2px solid var(--line);border-radius:0;background:none;color:inherit;text-align:center;padding:8px 0;font:700 calc((min(100vw,480px) - 64px)/11.8)/1.3 ui-monospace,monospace}
+#code:focus{outline:0;border-color:var(--op)}
+#code::placeholder{color:var(--dim);opacity:.6}
+#cover{position:absolute;inset:0;border-radius:8px;clip-path:inset(0 0 0 100%);pointer-events:none}
+.scratch #cover{animation:scratch .7s cubic-bezier(.6,0,.3,1)}
+@keyframes scratch{from{clip-path:inset(0)}to{clip-path:inset(0 0 0 100%)}}
+@media(prefers-reduced-motion:reduce){.scratch #cover{animation:none}}
+#count{text-align:center;font-size:14px;margin-top:8px;min-height:20px}
+.tear{position:relative;border-top:2px dashed var(--line);margin:0 16px}
+.tear:before,.tear:after{content:"";position:absolute;top:-11px;width:20px;height:20px;border-radius:50%;background:var(--bg)}
+.tear:before{left:-26px}.tear:after{right:-26px}
+#dial{padding:16px;text-align:center;font-size:15px;overflow-wrap:anywhere}
+
+.main{background:var(--op);color:var(--on);width:100%;min-height:60px;font-size:18px;border-radius:18px;margin-top:16px}
+.two{display:flex;gap:10px;margin-top:10px}.two button{flex:1;background:var(--paper);min-height:52px}
+.quiet{color:var(--dim);align-self:center;margin-top:6px}
+#msg{margin-top:12px;text-align:center}#msg.bad{color:var(--bad)}
+
+.h{display:flex;align-items:center;gap:12px;border-top:1px solid var(--line);padding:6px 0}
+.h:first-child{border:0}
+.h i{width:10px;height:10px;border-radius:50%;background:var(--op);flex:none}
+.h div{flex:1;min-width:0}.h .mono{font-size:15px;overflow-wrap:anywhere}.h .dim{font-size:14px}
+.h button{width:48px;padding:0;color:var(--dim)}
+
+/* the scanner */
+#stage{position:fixed;inset:0;z-index:5;background:#000;color:#fff;overflow:hidden}
+#video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#frame{position:absolute;left:50%;top:50%;width:min(100vw - 32px,520px);aspect-ratio:100/14;transform:translate(-50%,-50%);border:3px solid #fff;border-radius:10px;box-shadow:0 0 0 200vmax rgba(0,0,0,.68)}
+#frame.on{border-color:var(--op)}
+/* until the camera's first picture: just the frame, breathing */
+#video,.tools,#pips{opacity:0;transition:opacity .3s}
+.live #video,.live .tools,.live #pips{opacity:1}
+#stage:not(.live) .tools{pointer-events:none}
+#stage:not(.live) #frame{animation:wait 1.4s ease-in-out infinite alternate}
+@keyframes wait{from{border-color:rgba(255,255,255,.25)}to{border-color:#fff}}
+@media(prefers-reduced-motion:reduce){#stage:not(.live) #frame{animation:none}#video,.tools,#pips{transition:none}}
+.top{position:absolute;left:0;right:0;top:0;padding:calc(12px + env(safe-area-inset-top)) 12px 0;display:flex;align-items:center;gap:8px}
+.top .ops{flex:1;padding:4px;background:rgba(0,0,0,.6);border-radius:18px}.top .ops button{color:#fff}.top .ops button[aria-pressed=true]{color:var(--on)}
+.round{width:56px;height:56px;border-radius:50%;background:rgba(0,0,0,.6);color:#fff;padding:0;flex:none}
+.round[aria-pressed=true]{background:#fff;color:#000}
+.under{position:absolute;left:16px;right:16px;top:calc(50% + min(100vw - 32px,520px)*.07 + 18px);text-align:center}
+#seen{font-size:21px;font-weight:700;min-height:31px}
+#hint{margin-top:4px}
+#pips{display:flex;gap:8px;justify-content:center;margin-top:14px}
+#pips b{width:36px;height:6px;border-radius:3px;background:rgba(255,255,255,.35)}#pips b.on{background:var(--op)}
+.tools{position:absolute;left:0;right:0;bottom:calc(28px + env(safe-area-inset-bottom));display:flex;justify-content:center;gap:16px}
+</style>
+</head>
+<body>
+<main id="main">
+  <header>
+    <h1>Recharge</h1>
+    <button id="close" class="res" aria-label="Close this card" style="padding:0;width:48px" hidden><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </header>
+
+  <section class="ticket">
+    <div class="ops" role="group" aria-label="Operator"></div>
+    <div class="body">
+      <div id="blank" class="foil idle"><span>Scratch, then scan</span></div>
+      <div class="res" id="result" hidden>
+        <canvas id="pic" aria-label="The scanned code. Pinch to zoom."></canvas>
+        <div class="codebox">
+          <input id="code" type="text" inputmode="numeric" autocomplete="off" aria-label="Recharge code" placeholder="Type the code">
+          <div id="cover" class="foil"></div>
+        </div>
+        <div id="count" class="dim"></div>
+      </div>
+    </div>
+    <div class="tear"></div>
+    <div id="dial" class="mono"></div>
+  </section>
+
+  <button id="scan" class="main idle"><svg viewBox="0 0 24 24"><path d="M4 8V5a1 1 0 011-1h3M16 4h3a1 1 0 011 1v3M20 16v3a1 1 0 01-1 1h-3M8 20H5a1 1 0 01-1-1v-3M7 12h10"/></svg>Scan card</button>
+  <button id="type" class="quiet idle">Type the code instead</button>
+
+  <button id="go" class="main res" hidden>Open dialer</button>
+  <div class="two res" hidden><button id="copy">Copy</button><button id="again">Scan again</button></div>
+  <div id="msg" role="status" aria-live="polite"></div>
+
+  <section id="past" class="idle"><h2>History</h2><div id="hist"></div></section>
+</main>
+
+<div id="stage" role="dialog" aria-label="Scanner" hidden>
+  <video id="video" muted playsinline poster="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"></video>
+  <div id="frame"></div>
+  <div class="top">
+    <button id="stop" class="round" aria-label="Close the scanner"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <div class="ops" role="group" aria-label="Operator"></div>
+  </div>
+  <div class="under"><div id="seen" class="mono"></div><div id="hint" role="status" aria-live="polite"></div><div id="pips"></div></div>
+  <div class="tools">
+    <button id="out" class="round" aria-label="Zoom out"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+    <button id="in" class="round" aria-label="Zoom in"><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg></button>
+    <button id="torch" class="round" aria-label="Light" aria-pressed="false" hidden><svg viewBox="0 0 24 24"><path d="M13 3L5 14h6l-1 7 8-11h-6z"/></svg></button>
+  </div>
+</div>
+
+<script>
+const $=id=>document.getElementById(id),all=s=>document.querySelectorAll(s);
+const OPS={tt:{name:'Telecom',pre:'*123*',len:15},oo:{name:'Ooredoo',pre:'*101*',len:14},or:{name:'Orange',pre:'*100*'}};
+const get=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}};
+const put=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
+let op=get('rc.op','tt'),hist=get('rc.hist',[]);
+if(!OPS[op])op='tt';
+const code=()=>$('code').value.replace(/\D/g,'');
+const group=s=>s.replace(/(.{4})(?=.)/g,'$1 ');
+const ussd=()=>OPS[op].pre+code()+'#';
+function msg(t,bad){$('msg').textContent=t||'';$('msg').className=bad?'bad':'dim'}
+
+for(const box of all('.ops'))for(const k in OPS){
+  const b=document.createElement('button');b.textContent=OPS[k].name;b.dataset.k=k;
+  b.onclick=()=>{op=k;put('rc.op',op);votes={};pips(0);render()};box.append(b);
+}
+function render(){
+  document.documentElement.dataset.op=op;
+  for(const b of all('.ops button'))b.setAttribute('aria-pressed',b.dataset.k===op);
+  const c=code(),open=!$('result').hidden;
+  $('count').textContent=c?c.length+' digits':'';
+  $('dial').textContent=open&&c?ussd():OPS[op].pre+'code#';
+  $('dial').classList.toggle('dim',!(open&&c));
+  $('go').disabled=$('copy').disabled=c.length<10;
+}
+function show(result){
+  for(const e of all('.res'))e.hidden=!result;
+  for(const e of all('.idle'))e.hidden=result;
+  if(!result){$('code').value='';photo=null;$('past').hidden=!hist.length}
+  msg('');render();
+}
+function past(){
+  $('hist').replaceChildren(...hist.map(h=>{
+    const r=document.createElement('div'),dot=document.createElement('i'),t=document.createElement('div'),a=document.createElement('div'),b=document.createElement('div'),x=document.createElement('button');
+    r.className='h';if(OPS[h.op])r.dataset.op=h.op;
+    a.className='mono';a.textContent=group(String(h.code));
+    b.className='dim';b.textContent=[OPS[h.op]?.name,new Date(h.t).toLocaleString([],{dateStyle:'medium',timeStyle:'short'})].filter(Boolean).join(' · ');
+    x.setAttribute('aria-label','Delete '+h.code);x.innerHTML='<svg viewBox="0 0 24 24"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/></svg>';
+    x.onclick=()=>{hist=hist.filter(y=>y!==h);put('rc.hist',hist);past();$('past').hidden=!hist.length};
+    t.append(a,b);r.append(dot,t,x);return r;
+  }));
+}
+
+// The scanned picture above the code: pinch, double-tap and drag.
+let photo=null,P={x:0,y:0,s:1};
+const pic=$('pic'),pts=new Map();let tap=null,moved=0;
+function draw(){
+  if(!photo)return;
+  const w=pic.clientWidth,h=pic.clientHeight,k=devicePixelRatio||1,g=pic.getContext('2d'),f=w/photo.width*P.s;
+  const hw=w/2/f,hh=h/2/f,keep=(v,half,size)=>half*2>=size?size/2:Math.min(size-half,Math.max(half,v));
+  P.x=keep(P.x,hw,photo.width);P.y=keep(P.y,hh,photo.height);
+  if(pic.width!==Math.round(w*k)||pic.height!==Math.round(h*k)){pic.width=Math.round(w*k);pic.height=Math.round(h*k)}
+  g.setTransform(1,0,0,1,0,0);g.fillStyle='#000';g.fillRect(0,0,pic.width,pic.height);
+  g.setTransform(k*f,0,0,k*f,k*(w/2-P.x*f),k*(h/2-P.y*f));g.imageSmoothingQuality='high';g.drawImage(photo,0,0);
+}
+function move(m,n,z=1){
+  const w=pic.clientWidth,h=pic.clientHeight,u=w/photo.width,f=u*P.s,X=P.x+(m.x-w/2)/f,Y=P.y+(m.y-h/2)/f;
+  P.s=Math.min(6,Math.max(1,P.s*z));P.x=X-(n.x-w/2)/(u*P.s);P.y=Y-(n.y-h/2)/(u*P.s);draw();
+}
+const at=e=>{const r=pic.getBoundingClientRect();return {x:e.clientX-r.left,y:e.clientY-r.top}};
+const two=()=>{const [a,b]=[...pts.values()];return {x:(a.x+b.x)/2,y:(a.y+b.y)/2,d:Math.hypot(a.x-b.x,a.y-b.y)||1}};
+pic.onpointerdown=e=>{try{pic.setPointerCapture(e.pointerId)}catch(_){}if(pts.size<2)pts.set(e.pointerId,at(e));if(pts.size===1)moved=0;else moved=99};
+pic.onpointermove=e=>{
+  if(!photo||!pts.has(e.pointerId))return;
+  const n=at(e);
+  if(pts.size===1){const m=pts.get(e.pointerId);moved+=Math.hypot(n.x-m.x,n.y-m.y);pts.set(e.pointerId,n);move(m,n)}
+  else{const m=two();pts.set(e.pointerId,n);const q=two();move(m,q,q.d/m.d)}
+};
+pic.onpointerup=e=>{
+  pts.delete(e.pointerId);if(!photo||pts.size||moved>10)return;
+  const p=at(e),now=Date.now();
+  if(tap&&now-tap<350){move(p,p,P.s>1?1/P.s:2.5);tap=null}else tap=now;
+};
+pic.onpointercancel=e=>pts.delete(e.pointerId);
+addEventListener('resize',()=>{draw();if(cam)fit()});
+
+function result(c,still){
+  photo=still;show(true);pic.hidden=!still;
+  $('code').value=group(c);render();
+  const box=document.querySelector('.codebox');box.classList.remove('scratch');
+  if(still){P={x:still.width/2,y:still.height/2,s:1};draw();void box.offsetWidth;box.classList.add('scratch')}
+  else $('code').focus();
+}
+
+// The scanner reads the framed line again and again, and takes a code once several frames agree on it.
+let cam=null,scanId=0,votes={},U=get('rc.zoom',2);
+const video=$('video'),stage=$('stage');
+const need=()=>OPS[op].len?3:5;
+function pips(n){$('pips').replaceChildren(...Array.from({length:need()},(_,i)=>{const b=document.createElement('b');b.className=i<n?'on':'';return b}));$('frame').className=n?'on':''}
+function hint(t,seen=''){$('hint').textContent=t;$('seen').textContent=seen}
+// U: how many times larger than the camera's full width; never less than what fills the screen
+const cover=()=>Math.max(stage.clientWidth/video.videoWidth,stage.clientHeight/video.videoHeight);
+const scale=()=>Math.max(cover(),U*stage.clientWidth/video.videoWidth);
+function fit(){if(!video.videoWidth)return;video.style.transform='scale('+scale()/cover()+')';$('out').disabled=scale()<=cover();$('in').disabled=U>=6}
+function zoom(z){U=Math.min(6,Math.max(cover()*video.videoWidth/stage.clientWidth,U*z));put('rc.zoom',U);fit()}
+$('in').onclick=()=>zoom(1.25);$('out').onclick=()=>zoom(.8);
+function stop(){
+  scanId++;cam?.getTracks().forEach(t=>t.stop());cam=null;stage.classList.remove('live');video.srcObject=null;
+  stage.hidden=true;$('main').inert=false;document.body.style.overflow='';
+}
+$('stop').onclick=stop;
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&!stage.hidden)stop()});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!stage.hidden)stop()});
+$('torch').onclick=async()=>{
+  const on=$('torch').getAttribute('aria-pressed')!=='true';
+  try{await cam.getVideoTracks()[0].applyConstraints({advanced:[{torch:on}]});$('torch').setAttribute('aria-pressed',on)}catch(e){$('torch').hidden=true}
+};
+function cut(src,cx,cy,w,h,min=0){
+  const c=document.createElement('canvas'),q=Math.max(1,min/w);c.width=Math.round(w*q);c.height=Math.round(h*q);
+  c.getContext('2d').drawImage(src,cx-w/2,cy-h/2,w,h,0,0,c.width,c.height);return c;
+}
+const reader=()=>import('./ocr.js').then(async m=>{await m.load();put('rc.reader',1);return m.read});
+if(get('rc.reader',0))setTimeout(()=>reader().catch(()=>{}),400);
+
+async function scan(){
+  stop();
+  const me=scanId,parts=[1,.75,.55];let last=0,n=0;
+  votes={};msg('');stage.hidden=false;$('main').inert=true;document.body.style.overflow='hidden';$('torch').hidden=true;pips(0);
+  hint(get('rc.reader',0)?'Starting…':'Getting the reader, first time only (19 MB)…');
+  try{
+    const ready=reader();ready.catch(()=>{});
+    if(!navigator.mediaDevices?.getUserMedia)throw new Error('the camera is not available here.');
+    const s=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}}});
+    if(me!==scanId){s.getTracks().forEach(t=>t.stop());return}
+    cam=s;const track=s.getVideoTracks()[0],can=track.getCapabilities?.()||{};
+    video.srcObject=s;await video.play();
+    // the first real picture, not only the start of playing
+    await new Promise(ok=>{setTimeout(ok,1500);video.requestVideoFrameCallback?video.requestVideoFrameCallback(ok):setTimeout(ok,200)});
+    if(me!==scanId)return;
+    fit();stage.classList.add('live');
+    $('torch').hidden=!can.torch;$('torch').setAttribute('aria-pressed','false');
+    if(can.focusMode?.includes('continuous'))track.applyConstraints({advanced:[{focusMode:'continuous'}]}).catch(()=>{});
+    const read=await ready;
+    navigator.storage?.persist?.().catch(()=>{});
+    if(me!==scanId)return;
+    hint('Fit the recharge code in the frame');
+    while(me===scanId){
+      await new Promise(r=>setTimeout(r,40));
+      if(me!==scanId)return;
+      if(!video.videoWidth)continue;
+      fit();
+      const k=scale(),W=stage.clientWidth,f=$('frame').offsetWidth/k;
+      const still=cut(video,video.videoWidth/2,video.videoHeight/2,W/k,W*.6/k,1000),q=still.width/(W/k),part=parts[n++%parts.length];
+      const r=await read(cut(still,still.width/2,still.height/2,f*q,f*q*.14*part));
+      if(me!==scanId)return;
+      const c=r.code,want=OPS[op].len;
+      if(c.length<8){if(Date.now()-last>2500){votes={};pips(0);hint('Fit the recharge code in the frame')}continue}
+      last=Date.now();
+      if(want?c.length!==want:c.length<12||c.length>16){hint(want?OPS[op].name+' codes have '+want+' digits, this has '+c.length:'Fit the whole code in the frame',group(c));continue}
+      if(c.includes('?')||r.sure<.8){hint('Hold steady',group(c));continue}
+      const v=votes[c]=(votes[c]||0)+1,second=Math.max(0,...Object.keys(votes).filter(x=>x!==c).map(x=>votes[x]));
+      hint('Hold steady',group(c));pips(v);
+      if(v<need()||v<second+2)continue;
+      stop();navigator.vibrate?.(80);result(c,still);
+      return;
+    }
+  }catch(e){
+    if(me!==scanId)return;
+    stop();msg('Could not scan: '+(e?.name==='NotAllowedError'?'the camera was not allowed.':e?.message||e),true);
+  }
+}
+$('scan').onclick=$('again').onclick=$('blank').onclick=scan;
+$('type').onclick=()=>result('',null);
+$('close').onclick=()=>show(false);
+$('code').oninput=()=>{msg('');render()};
+$('code').onblur=()=>{$('code').value=group(code())};
+
+$('go').onclick=async()=>{
+  const c=code();msg('');$('go').disabled=true;
+  try{
+    await llamachat.tool('call',{to:ussd()});
+    hist=[{t:Date.now(),op,code:c},...hist.filter(h=>h.code!==c)].slice(0,100);put('rc.hist',hist);past();
+  }catch(e){msg('The dialer did not open: '+(e?.message||e)+' Copy the code and paste it there.',true)}
+  render();
+};
+$('copy').onclick=async()=>{
+  const t=ussd();
+  try{await llamachat.tool('copy_text',{text:t});msg('Copied')}
+  catch(e){try{await navigator.clipboard.writeText(t);msg('Copied')}catch(_){msg('Could not copy: '+(e?.message||e),true)}}
+};
+past();show(false);
+</script>
+</body>
+</html>
