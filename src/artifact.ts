@@ -89,10 +89,10 @@ export function slugOf(name: string): string {
     .replace(/-+$/, "");
 }
 
-const ext = (path: string) => path.slice(path.lastIndexOf(".") + 1).toLowerCase();
+export const ext = (path: string) => path.slice(path.lastIndexOf(".") + 1).toLowerCase();
 
 /** One line of plain text: no control characters, nor those that turn the writing's direction around. */
-const plain = (x: unknown, max: number) =>
+export const plain = (x: unknown, max: number) =>
   (typeof x === "string" ? x : "")
     .replace(/[\p{Cc}\p{Zl}\p{Zp}]+/gu, " ")
     .replace(/[\u202a-\u202e\u2066-\u2069]/g, "")
@@ -229,7 +229,7 @@ function picture(b: Buffer): "jpg" | "png" | "webp" | null {
 }
 
 /** What can't be published: code that comes from elsewhere (it could change after the review), and keys. */
-function refusals(path: string, text: string): string[] {
+export function refusals(path: string, text: string): string[] {
   const out: string[] = [];
   if (
     /<script\b[^>]*\bsrc\s*=\s*["']?\s*(?:https?:)?\/\//i.test(text) ||
@@ -251,7 +251,7 @@ function refusals(path: string, text: string): string[] {
 }
 
 /** What the reviewer should look at: hidden or built code, and what may be personal. */
-function remarks(path: string, text: string): string[] {
+export function remarks(path: string, text: string): string[] {
   const out: string[] = [];
   const say = (found: boolean, what: string) => found && out.push(`${path} ${what}`);
   say(

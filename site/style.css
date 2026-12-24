@@ -258,6 +258,29 @@ h2 {
   color: var(--muted);
   font-size: 15px;
 }
+.warning {
+  max-width: 700px;
+  margin: 16px 0 20px;
+  padding: 12px 16px;
+  border: 1px solid #c98a1b;
+  border-radius: var(--radius);
+  background: color-mix(in srgb, #e0a030 14%, transparent);
+}
+/* a skill's text, as the model reads it */
+.file {
+  margin-top: 28px;
+}
+pre {
+  margin: 0;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--code);
+  font-size: 14px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
 .links {
   display: flex;
   flex-wrap: wrap;

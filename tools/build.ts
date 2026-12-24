@@ -1,11 +1,14 @@
-// Writes the website into dist/: the pages, and what the app downloads (a/<slug>/artifact.json and .zip).
+// Writes the website into dist/: the pages, and what the app downloads (a/<slug>/artifact.json and
+// .zip, s/<slug>/skill.json and .zip). The skills have a list of their own: an app from before them reads index.json
+// as artifacts only.
 //   node tools/build.ts
 
 import { cpSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { dirname } from "node:path/posix";
 import { download, filesIn, list, sampleIn } from "../src/gallery.ts";
-import { artifactPage, indexPage, tryPage } from "../src/site.ts";
+import { artifactPage, indexPage, skillPage, skillsPage, tryPage } from "../src/site.ts";
+import { downloadSkill, skills } from "../src/skill.ts";
 import { beside, framePage, tryJson } from "../src/try.ts";
 
 const root = new URL("..", import.meta.url).pathname;
@@ -33,4 +36,17 @@ for (const a of all) {
   put("try.json", tryJson(a, files, sampleIn(root, a.slug)));
   put("try/index.html", tryPage(a));
 }
-console.log(`${all.length} artifact${all.length === 1 ? "" : "s"} → dist/`);
+const taught = skills(root);
+mkdirSync(join(dist, "skills"));
+writeFileSync(join(dist, "skills", "index.html"), skillsPage(taught));
+writeFileSync(join(dist, "skills.json"), JSON.stringify(taught));
+for (const s of taught) {
+  const to = join(dist, "s", s.slug);
+  mkdirSync(to, { recursive: true });
+  writeFileSync(join(to, "index.html"), skillPage(s, filesIn(join(root, "skills", s.slug, "files"))));
+  writeFileSync(join(to, "skill.json"), JSON.stringify(s));
+  writeFileSync(join(to, "skill.zip"), downloadSkill(root, s));
+}
+console.log(
+  `${all.length} artifact${all.length === 1 ? "" : "s"}, ${taught.length} skill${taught.length === 1 ? "" : "s"} → dist/`,
+);

@@ -10,9 +10,11 @@ their AI models, to install on an Android phone.
   before it uses a website, your model or anything of your phone.
 - **Publish yours**: in Llama Chat, open Artifacts, then its menu, then Publish. Your model writes the
   description and takes the screenshots with made-up data. You check them, and send a .zip in an issue here.
+- **Skills**: instructions for your model, in [a list of their own](https://sigmasd.github.io/llama-chat-artifacts/skills/).
+  They run with every tool you've turned on, so read one before you install it. To publish yours: Skills, then Publish.
 - Each one is checked by a workflow and read by a person before it's published.
 
 To work on the gallery itself: `pnpm install`, then `pnpm exec vp test`. `node tools/build.ts` writes the website
 into `dist/`.
 
-MIT license, the artifacts included.
+MIT license, the artifacts and skills included.

@@ -1,0 +1,18 @@
+name: Publish a skill
+description: From Llama Chat (Skills, Publish), which saved a .zip in your Downloads
+labels: [publish]
+body:
+  - type: textarea
+    id: zip
+    attributes:
+      label: The .zip
+      description: Tap the box, then the paperclip (or "Attach files"), and choose the .zip in your Downloads. Wait until its link appears here.
+    validations:
+      required: true
+  - type: checkboxes
+    id: license
+    attributes:
+      label: Yours to share
+      options:
+        - label: I made this skill, or my model did for me, and I share it under the MIT license.
+          required: true

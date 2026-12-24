@@ -8,10 +8,13 @@
 import { defineConfig } from "vite-plus";
 
 export default defineConfig({
-  fmt: { printWidth: 110, ignorePatterns: ["artifacts/**", "dist/**", "pnpm-lock.yaml", "*.md"] },
+  fmt: {
+    printWidth: 110,
+    ignorePatterns: ["artifacts/**", "skills/**", "dist/**", "pnpm-lock.yaml", "*.md"],
+  },
   lint: {
     // people's artifacts are published as they sent them
-    ignorePatterns: ["artifacts/**", "dist/**"],
+    ignorePatterns: ["artifacts/**", "skills/**", "dist/**"],
     options: { typeAware: true, typeCheck: true },
     rules: {
       // deliberate here: untyped input (JSON) is cleaned with String(x ?? "")

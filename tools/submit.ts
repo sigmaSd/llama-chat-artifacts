@@ -1,12 +1,14 @@
 // Takes a submission from its issue: downloads the .zip attached to it, checks it, and writes the artifact into
-// artifacts/ for the workflow (.github/workflows/submit.yml) to open its pull request. Everything the issue says
+// artifacts/, or the skill into skills/, for the workflow (.github/workflows/submit.yml) to open its pull request. Everything the issue says
 // comes in through the environment, never through a command line.
 //   in:  ISSUE_NUMBER, ISSUE_BODY, ISSUE_AUTHOR, ISSUE_AUTHOR_ID, BRANCH_RAW (where the branch's files will be)
-//   out: SUBMISSION_OUT/slug (when it's taken), SUBMISSION_OUT/text.md (the pull request's text, or the reply)
+//   out: SUBMISSION_OUT/path (when it's taken: artifacts/<slug> or skills/<slug>), SUBMISSION_OUT/text.md (the pull
+//        request's text, or the reply)
 
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { attachment, report, take } from "../src/gallery.ts";
+import { isSkill, reportSkill, takeSkill } from "../src/skill.ts";
 import { MAX_ZIP } from "../src/zip.ts";
 
 const env = (name: string) => process.env[name] ?? "";
@@ -28,18 +30,22 @@ async function download(url: string): Promise<Buffer> {
   return Buffer.concat(parts);
 }
 
-async function run(): Promise<ReturnType<typeof take>> {
+async function run(): Promise<{ path: string; text: string } | { errors: string[] }> {
   const url = attachment(env("ISSUE_BODY"));
   if (!url)
     return { errors: ["There is no .zip attached to this issue. Llama Chat saved it in your Downloads."] };
   try {
     const from = { login: env("ISSUE_AUTHOR"), id: Number(env("ISSUE_AUTHOR_ID")) };
-    return take(
-      new URL("..", import.meta.url).pathname,
-      await download(url),
-      from,
-      new Date().toISOString().slice(0, 10),
-    );
+    const root = new URL("..", import.meta.url).pathname;
+    const today = new Date().toISOString().slice(0, 10);
+    const issue = Number(env("ISSUE_NUMBER"));
+    const zipped = await download(url);
+    if (isSkill(zipped)) {
+      const t = takeSkill(root, zipped, from, today);
+      return "errors" in t ? t : { path: `skills/${t.skill.slug}`, text: reportSkill(t, issue) };
+    }
+    const t = take(root, zipped, from, today);
+    return "errors" in t ? t : { path: `artifacts/${t.slug}`, text: report(t, issue, env("BRANCH_RAW")) };
   } catch (e) {
     return { errors: [(e as Error).message] };
   }
@@ -53,6 +59,6 @@ if ("errors" in result) {
     `It can't be published yet:\n\n${list}\n\nEdit this issue with a new .zip, and it's checked again.\n`,
   );
 } else {
-  writeFileSync(join(out, "slug"), result.slug);
-  writeFileSync(join(out, "text.md"), report(result, Number(env("ISSUE_NUMBER")), env("BRANCH_RAW")));
+  writeFileSync(join(out, "path"), result.path);
+  writeFileSync(join(out, "text.md"), result.text);
 }

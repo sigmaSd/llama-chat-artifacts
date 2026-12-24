@@ -39,24 +39,26 @@ jobs:
         run: node tools/submit.ts
       - name: Say what's wrong
         run: |
-          if [ -f "$SUBMISSION_OUT/slug" ]; then exit 0; fi
+          if [ -f "$SUBMISSION_OUT/path" ]; then exit 0; fi
           gh issue comment "$ISSUE" --body-file "$SUBMISSION_OUT/text.md"
       - name: Open or update its pull request
         run: |
-          [ -f "$SUBMISSION_OUT/slug" ] || exit 0
-          slug=$(cat "$SUBMISSION_OUT/slug")
-          [[ "$slug" =~ ^[a-z0-9-]+$ ]]
+          [ -f "$SUBMISSION_OUT/path" ] || exit 0
+          path=$(cat "$SUBMISSION_OUT/path")
+          [[ "$path" =~ ^(artifacts|skills)/([a-z0-9-]+)$ ]]
+          title="Artifact: ${BASH_REMATCH[2]}"
+          if [ "${BASH_REMATCH[1]}" = skills ]; then title="Skill: ${BASH_REMATCH[2]}"; fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git switch -c "$BRANCH"
-          git add "artifacts/$slug"
-          git commit -m "Artifact: $slug (issue $ISSUE)"
+          git add "$path"
+          git commit -m "$title (issue $ISSUE)"
           git push --force origin "$BRANCH"
           pr=$(gh pr list --head "$BRANCH" --state open --json number --jq '.[0].number // empty')
           if [ -n "$pr" ]; then
-            gh api -X PATCH "repos/$GITHUB_REPOSITORY/pulls/$pr" -f title="Artifact: $slug" -F body=@"$SUBMISSION_OUT/text.md" --silent
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/pulls/$pr" -f title="$title" -F body=@"$SUBMISSION_OUT/text.md" --silent
             gh issue comment "$ISSUE" --body "The new .zip passed the checks: the pull request is updated."
           else
-            gh pr create --head "$BRANCH" --title "Artifact: $slug" --body-file "$SUBMISSION_OUT/text.md"
+            gh pr create --head "$BRANCH" --title "$title" --body-file "$SUBMISSION_OUT/text.md"
             gh issue comment "$ISSUE" --body "Thank you! It passed the checks. It's published once a person has read it: you'll see this issue close."
           fi
