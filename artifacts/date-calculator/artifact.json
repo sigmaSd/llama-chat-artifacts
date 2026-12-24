@@ -1,0 +1,25 @@
+{
+  "slug": "date-calculator",
+  "name": "Date Calculator",
+  "icon": "📅",
+  "color": "#0f766e",
+  "description": "Find the time between two dates in days, weeks, workdays, and years, months and days. Or add and subtract time from any date. Every date also shows its Hijri (Umm al-Qura) equivalent, and you can count in Hijri months and years.",
+  "category": "Tools",
+  "changes": "",
+  "author": "sigmaSd",
+  "authorId": 22427111,
+  "version": 1,
+  "updated": "2026-12-24",
+  "license": "MIT",
+  "page": "index.html",
+  "folder": "date-calc",
+  "sites": [],
+  "uses": [
+    "the copy text tool"
+  ],
+  "screenshots": [
+    "1.jpg",
+    "2.jpg"
+  ],
+  "try": "empty"
+}

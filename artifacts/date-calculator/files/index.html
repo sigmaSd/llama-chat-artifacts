@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Date Calculator</title>
+<style>
+:root{color-scheme:light dark;--bg:#f3f5f4;--card:#fff;--ink:#16211d;--mut:#5d6b66;--line:#d9e0dd;--acc:#0f766e;--on:#fff;--soft:#dff1ee}
+@media(prefers-color-scheme:dark){:root{--bg:#0f1513;--card:#19211e;--ink:#e8efec;--mut:#9aaaa4;--line:#2d3834;--acc:#5eccbf;--on:#06231f;--soft:#17332f}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,sans-serif;padding:calc(16px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom))}
+main{max-width:480px;margin:auto;display:grid;gap:14px}
+[hidden]{display:none!important}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.seg{display:grid;grid-template-columns:1fr 1fr;background:var(--line);border-radius:12px;padding:4px;gap:4px}
+.seg button{border:0;background:none;border-radius:9px;min-height:44px;font-weight:600;color:var(--mut)}
+.seg button[aria-pressed=true]{background:var(--card);color:var(--ink)}
+section{display:grid;gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;display:grid;gap:14px}
+.lab{display:flex;justify-content:space-between;align-items:center;font-size:14px;color:var(--mut);min-height:32px}
+.link{border:0;background:none;color:var(--acc);font-weight:600;font-size:14px;padding:8px 0 8px 12px}
+input[type=date],input[type=number],select{width:100%;min-width:0;min-height:48px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:0 12px}
+.units{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.units label{font-size:13px;color:var(--mut);display:grid;gap:4px}
+.units input{text-align:center;padding:0 4px;color:var(--ink);font-size:18px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{border:1px solid var(--line);background:none;border-radius:20px;min-height:40px;padding:0 14px;font-size:14px}
+.check{display:flex;gap:12px;align-items:center;min-height:44px}
+.check input{width:22px;height:22px;accent-color:var(--acc);flex:none}
+.res{background:var(--soft);border-color:transparent}
+.big{font-size:30px;font-weight:700;line-height:1.15;overflow-wrap:anywhere}
+.sub{color:var(--mut)}
+dl{margin:0;display:grid;grid-template-columns:1fr auto;gap:8px 16px}
+dt{color:var(--mut)}dd{margin:0;text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
+.hij{color:var(--acc);font-size:15px;font-weight:600;margin-top:6px}
+#aHij{font-size:19px;margin:4px 0}
+.copy{border:0;background:var(--acc);color:var(--on);border-radius:10px;min-height:46px;font-weight:600}
+</style>
+</head>
+<body>
+<main>
+  <div class="seg">
+    <button id="tabDiff">Difference</button>
+    <button id="tabAdd">Add / subtract</button>
+  </div>
+
+  <section id="diff">
+    <div class="card">
+      <div><div class="lab"><label for="from">From</label><button class="link" data-today="from">Today</button></div><input type="date" id="from"><div class="hij" id="fromH"></div></div>
+      <div><div class="lab"><label for="to">To</label><span><button class="link" id="swap">Swap</button><button class="link" data-today="to">Today</button></span></div><input type="date" id="to"><div class="hij" id="toH"></div></div>
+      <label class="check"><input type="checkbox" id="incl"> Count the last day too</label>
+    </div>
+    <div class="card res" aria-live="polite">
+      <div><div class="big" id="dBig"></div><div class="sub" id="dSub"></div></div>
+      <dl id="dList"></dl>
+      <button class="copy" data-copy="diff">Copy result</button>
+    </div>
+  </section>
+
+  <section id="add">
+    <div class="card">
+      <div><div class="lab"><label for="start">Start date</label><button class="link" data-today="start">Today</button></div><input type="date" id="start"><div class="hij" id="startH"></div></div>
+      <div class="seg"><button id="plus">+ Add</button><button id="minus">− Subtract</button></div>
+      <div><div class="lab">Years and months are</div><div class="seg"><button id="greg">Gregorian</button><button id="hijri">Hijri (lunar)</button></div></div>
+      <div class="units">
+        <label>Years<input type="number" inputmode="numeric" min="0" id="y" placeholder="0"></label>
+        <label>Months<input type="number" inputmode="numeric" min="0" id="m" placeholder="0"></label>
+        <label>Weeks<input type="number" inputmode="numeric" min="0" id="w" placeholder="0"></label>
+        <label>Days<input type="number" inputmode="numeric" min="0" id="d" placeholder="0"></label>
+      </div>
+      <div class="chips" id="chips">
+        <button data-set="0,0,1,0">1 week</button><button data-set="0,0,0,30">30 days</button><button data-set="0,0,0,90">90 days</button><button data-set="0,6,0,0">6 months</button><button data-set="1,0,0,0">1 year</button><button data-set="0,0,0,0">Clear</button>
+      </div>
+      <label class="check"><input type="checkbox" id="work"> Days are workdays (skip weekends)</label>
+    </div>
+    <div class="card res" aria-live="polite">
+      <div><div class="big" id="aBig"></div><div class="hij" id="aHij"></div><div class="sub" id="aSub"></div></div>
+      <button class="copy" data-copy="add">Copy result</button>
+    </div>
+  </section>
+
+  <div class="card">
+    <div><div class="lab"><label for="wkend">Weekend</label></div>
+    <select id="wkend"><option value="6,0">Saturday and Sunday</option><option value="5,6">Friday and Saturday</option><option value="0">Sunday only</option><option value="5">Friday only</option></select></div>
+    <div><div class="lab"><label for="hoff">Hijri date adjustment</label></div>
+    <select id="hoff"><option value="-1">1 day earlier</option><option value="0" selected>None (Umm al-Qura)</option><option value="1">1 day later</option></select></div>
+  </div>
+</main>
+<script>
+// Dates are whole UTC days, so clock changes never shift a result.
+const $=id=>document.getElementById(id), DAY=864e5, KEY='date-calc';
+const mk=(y,m,d)=>{const t=new Date(0);t.setUTCFullYear(y,m,d);return t};
+const parse=s=>{const p=/^(\d{4,6})-(\d\d)-(\d\d)$/.exec(s);return p?mk(+p[1],p[2]-1,+p[3]):null};
+const iso=t=>String(t.getUTCFullYear()).padStart(4,'0')+'-'+String(t.getUTCMonth()+1).padStart(2,'0')+'-'+String(t.getUTCDate()).padStart(2,'0');
+const today=()=>{const n=new Date();return mk(n.getFullYear(),n.getMonth(),n.getDate())};
+const addDays=(t,n)=>new Date(+t+n*DAY);
+const days=(a,b)=>Math.round((b-a)/DAY);
+// Jan 31 + 1 month = the last day of February
+function addMonths(t,n){const y=t.getUTCFullYear(),m=t.getUTCMonth()+n,last=mk(y,m+1,0).getUTCDate();return mk(y,m,Math.min(t.getUTCDate(),last))}
+function ymd(a,b){
+  let n=(b.getUTCFullYear()-a.getUTCFullYear())*12+b.getUTCMonth()-a.getUTCMonth();
+  if(addMonths(a,n)>b)n--;
+  return [Math.floor(n/12),n%12,days(addMonths(a,n),b)];
+}
+// Hijri: the phone's own Umm al-Qura calendar, moved by the user's adjustment. n counts months.
+const HF=new Intl.DateTimeFormat('en-u-ca-islamic-umalqura-nu-latn',{timeZone:'UTC',day:'numeric',month:'numeric',year:'numeric'}),H0=mk(622,7,20);
+const HM=['Muharram','Safar','Rabi al-Awwal','Rabi al-Thani','Jumada al-Ula','Jumada al-Akhirah','Rajab','Shaban','Ramadan','Shawwal','Dhu al-Qadah','Dhu al-Hijjah'];
+function hij(t){const o={};for(const p of HF.formatToParts(addDays(t,+$('hoff').value)))o[p.type]=parseInt(p.value);return {n:o.year*12+o.month-1,d:o.day}}
+function hText(t){if(!t||!(t>H0))return '';const h=hij(t);return h.d+' '+HM[h.n%12]+' '+Math.floor(h.n/12)+' AH'}
+function hFirst(n){ // the first day of Hijri month n: guess, then correct
+  let t=addDays(mk(2026,5,16),Math.round((n-1448*12)*29.530588)+14);
+  if(!(t>H0)||t.getUTCFullYear()>9999)return new Date(NaN);
+  for(let i=0;i<9;i++){const h=hij(t);if(h.n===n)return addDays(t,1-h.d);t=addDays(t,(n-h.n)*29)}
+  return new Date(NaN);
+}
+function addH(t,k){
+  if(!(t>H0))return new Date(NaN);
+  const h=hij(t),f=hFirst(h.n+k);return addDays(f,Math.min(h.d,days(f,hFirst(h.n+k+1)))-1);
+}
+function ymdH(a,b){let n=hij(b).n-hij(a).n;if(addH(a,n)>b)n--;return [Math.floor(n/12),n%12,days(addH(a,n),b)]}
+const weekend=()=>$('wkend').value.split(',').map(Number);
+function workdays(a,n){ // among the n days starting at a
+  const off=weekend(),full=Math.floor(n/7);let c=full*(7-off.length);
+  for(let i=full*7;i<n;i++)if(!off.includes(addDays(a,i).getUTCDay()))c++;
+  return c;
+}
+function addWork(t,n){
+  const off=weekend(),s=Math.sign(n);n=Math.abs(n);
+  while(n>0){t=addDays(t,s);if(!off.includes(t.getUTCDay()))n--}
+  return t;
+}
+const num=n=>n.toLocaleString('en');
+const pl=(n,u)=>num(n)+' '+u+(n===1?'':'s');
+const words=p=>p.map((n,i)=>n?pl(n,['year','month','day'][i]):'').filter(Boolean).join(', ')||'0 days';
+const long=t=>t.toLocaleDateString('en-GB',{timeZone:'UTC',weekday:'long',day:'numeric',month:'long',year:'numeric'});
+const short=t=>t.toLocaleDateString('en-GB',{timeZone:'UTC',weekday:'short',day:'numeric',month:'short',year:'numeric'});
+
+let mode='diff',sign=1,cal='g',text={diff:'',add:''};
+function render(){
+  $('diff').hidden=mode!=='diff';$('add').hidden=mode!=='add';
+  $('tabDiff').setAttribute('aria-pressed',mode==='diff');$('tabAdd').setAttribute('aria-pressed',mode==='add');
+  $('plus').setAttribute('aria-pressed',sign>0);$('minus').setAttribute('aria-pressed',sign<0);
+  $('greg').setAttribute('aria-pressed',cal==='g');$('hijri').setAttribute('aria-pressed',cal==='h');
+  for(const k of ['from','to','start'])$(k+'H').textContent=hText(parse($(k).value));
+  renderDiff();renderAdd();
+  for(const b of document.querySelectorAll('[data-copy]'))b.hidden=!text[b.dataset.copy];
+  const v={mode,sign,cal,incl:$('incl').checked,work:$('work').checked};
+  for(const k of ['from','to','start','y','m','w','d','wkend','hoff'])v[k]=$(k).value;
+  try{localStorage.setItem(KEY,JSON.stringify(v))}catch(e){}
+}
+function renderDiff(){
+  let a=parse($('from').value),b=parse($('to').value);
+  $('dList').innerHTML='';text.diff='';
+  if(!a||!b){$('dBig').textContent='Pick two dates';$('dSub').textContent='';return}
+  const back=b<a;if(back)[a,b]=[b,a];
+  const end=$('incl').checked?addDays(b,1):b,n=days(a,end),wd=workdays(a,n);
+  $('dBig').textContent=pl(n,'day');
+  $('dSub').textContent=short(a)+' to '+short(b)+(back?' (“To” is the earlier date)':'');
+  const rows=[['Years, months, days',words(ymd(a,end))],['Weeks',pl(Math.floor(n/7),'week')+(n%7?', '+pl(n%7,'day'):'')],['Workdays',num(wd)],['Weekend days',num(n-wd)],['Hours',num(n*24)]];
+  if(a>H0)rows.splice(1,0,['In Hijri (lunar)',words(ymdH(a,end))]);
+  for(const [k,v] of rows){const t=document.createElement('dt'),d=document.createElement('dd');t.textContent=k;d.textContent=v;$('dList').append(t,d)}
+  text.diff=short(a)+' to '+short(b)+': '+pl(n,'day')+' ('+words(ymd(a,end))+')';
+}
+function renderAdd(){
+  const s=parse($('start').value);text.add='';$('aHij').textContent='';
+  if(!s){$('aBig').textContent='Pick a start date';$('aSub').textContent='';return}
+  const [y,m,w,d]=['y','m','w','d'].map(k=>Math.min(99999,Math.abs(Math.trunc(+$(k).value||0))));
+  const k=sign*(y*12+m);
+  let r=addDays(cal==='h'&&k?addH(s,k):addMonths(s,k),sign*w*7);
+  r=$('work').checked?addWork(r,sign*d):addDays(r,sign*d);
+  if(isNaN(r)||r.getUTCFullYear()<1||r.getUTCFullYear()>9999){$('aBig').textContent='Out of range';$('aSub').textContent=cal==='h'?'Hijri results go from year 623 to 9999.':'Results go from year 1 to 9999.';return}
+  const n=days(s,r),t=days(today(),r);
+  $('aBig').textContent=long(r);
+  $('aSub').textContent=(n?pl(Math.abs(n),'day')+(n>0?' after':' before')+' the start date':'Same as the start date')+' · '+(t?(t>0?'in '+pl(t,'day'):pl(-t,'day')+' ago'):'today');
+  $('aHij').textContent=hText(r);
+  text.add=long(r)+(hText(r)?' ('+hText(r)+')':'');
+}
+
+let v={};try{v=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}
+const now=today();
+$('from').value=v.from||iso(now);$('to').value=v.to||iso(addDays(now,30));$('start').value=v.start||iso(now);
+for(const k of ['y','m','w','d'])$(k).value=v[k]||'';
+if(v.wkend)$('wkend').value=v.wkend;
+if(v.hoff)$('hoff').value=v.hoff;
+cal=v.cal||'g';
+$('incl').checked=!!v.incl;$('work').checked=!!v.work;mode=v.mode||'diff';sign=v.sign||1;
+
+document.addEventListener('input',render);
+document.addEventListener('click',async e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.id==='tabDiff')mode='diff';
+  if(b.id==='tabAdd')mode='add';
+  if(b.id==='plus')sign=1;
+  if(b.id==='minus')sign=-1;
+  if(b.id==='greg')cal='g';
+  if(b.id==='hijri')cal='h';
+  if(b.id==='swap'){const t=$('from').value;$('from').value=$('to').value;$('to').value=t}
+  if(b.dataset.today)$(b.dataset.today).value=iso(today());
+  if(b.dataset.set)b.dataset.set.split(',').forEach((n,i)=>$('ymwd'[i]).value=+n||'');
+  if(b.dataset.copy){
+    let ok=true;
+    try{await navigator.clipboard.writeText(text[b.dataset.copy])}
+    catch(err){try{await llamachat.tool('copy_text',{text:text[b.dataset.copy]})}catch(e2){ok=false}}
+    b.textContent=ok?'Copied':'Couldn’t copy';setTimeout(()=>b.textContent='Copy result',1500);return;
+  }
+  render();
+});
+render();
+</script>
+</body>
+</html>
