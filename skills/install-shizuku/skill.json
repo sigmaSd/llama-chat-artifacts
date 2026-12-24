@@ -1,0 +1,17 @@
+{
+  "slug": "install-shizuku",
+  "description": "Install Shizuku and set up rish (shell UID 2000) in Termux, or repair it. Use when rish fails (Request timeout, Server is not running, Permission denied) or when shell access is needed.",
+  "category": "Tools",
+  "changes": "",
+  "author": "sigmaSd",
+  "authorId": 22427111,
+  "version": 1,
+  "updated": "2026-12-24",
+  "license": "MIT",
+  "sites": [
+    "api.github.com"
+  ],
+  "files": [
+    "SKILL.md"
+  ]
+}
