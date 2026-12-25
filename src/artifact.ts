@@ -297,6 +297,7 @@ const USES: [string, RegExp][] = [
   ["the camera or microphone", /\bgetUserMedia\b/],
   ["notifications", /\bllamachat\s*\.\s*(?:notify|reminders)\b|\bnew\s+Notification\b/],
   ["pinging addresses", /\bllamachat\s*\.\s*ping\b/],
+  ["devices on your network", /\bllamachat\s*\.\s*fetch\b/],
   ["running by itself on a schedule", /\bllamachat\s*\.\s*(?:wake|onWake)\b/],
   ["what you share to it from other apps", /\bllamachat\s*\.\s*onShare\b/],
 ];

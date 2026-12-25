@@ -144,6 +144,10 @@ test("code: the app's object under another name", () => {
   expect(usesIn("const hasApp = !!window.llamachat; hasApp.ask")).toEqual(["your model"]);
   expect(usesIn("x = 1; x.ask(1); other.tool('call')")).toEqual([]);
   expect(usesIn("window.llamachat?.onShare?.(add)")).toEqual(["what you share to it from other apps"]);
+  expect(usesIn("const L = window.llamachat; await L.fetch(`http://${tv}/key`)")).toEqual([
+    "devices on your network",
+  ]);
+  expect(usesIn("fetch('https://a.example/x')")).toEqual([]);
 });
 
 test("submission: a page made in a chat goes without the chat's folder", () => {

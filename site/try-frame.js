@@ -303,6 +303,7 @@
       model: () => Promise.resolve(null),
       tool,
       ping: () => no("Pinging"),
+      fetch: () => no("Reaching devices on your network"),
       notify,
       unlock: () => (note("On the phone, this asks for your fingerprint."), Promise.resolve(true)),
       hidden: false,
