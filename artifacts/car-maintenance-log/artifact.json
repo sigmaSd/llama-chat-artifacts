@@ -1,0 +1,30 @@
+{
+  "slug": "car-maintenance-log",
+  "name": "Car maintenance log",
+  "icon": "🚗",
+  "color": "#0b6156",
+  "description": "Keeps each car's repairs, costs, tyres and due dates in one place. Photograph an invoice, a tyre or the registration card and a model on your own computer fills in the details for you to check, or type them in yourself. After an oil change it works out the next one (6 months or 10,000 km), reminds you, and can add it to your calendar.",
+  "category": "Tools",
+  "changes": "",
+  "author": "sigmaSd",
+  "authorId": 22427111,
+  "version": 1,
+  "updated": "2026-12-29",
+  "license": "MIT",
+  "page": "index.html",
+  "folder": "garage",
+  "sites": [],
+  "uses": [
+    "your model",
+    "notifications",
+    "what you share to it from other apps",
+    "the copy text tool",
+    "your calendar"
+  ],
+  "screenshots": [
+    "1.jpg",
+    "2.jpg",
+    "3.jpg"
+  ],
+  "try": "sample"
+}
