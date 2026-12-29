@@ -1,6 +1,6 @@
 // The screens
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let view='home',cur=null,msg='',att=[],sure='',find='',open='',tt;
+let view='home',cur=null,msg='',att=[],sure='',find='',open='',keeping=false,tt;
 function toast(t){const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(tt);tt=setTimeout(()=>e.hidden=true,4000)}
 const nice=d=>d?new Date(d+'T12:00').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}):'No date';
 const kms=n=>Number(n).toLocaleString('en-US').replace(/,/g,' ')+' km';
@@ -14,7 +14,7 @@ const byText=()=>{const m=chosen();return 'Read only by '+(m?esc(m.name)+' on yo
 function composer(){
   const c=car();
   return `<div class="card"><h2>${c?'Add or ask':'Add your first car'}</h2>
-  <p class="dim">${c?'Photograph an invoice, a tyre, the registration card or the dashboard. Or write what was done, or a question.':'Photograph the registration card or an invoice, and the car’s details are filled in from it.'}</p>
+  <p class="dim">${c?'Photograph an invoice, a tyre, the registration card or the dashboard. Or write what was done, a question, or what to fix in what’s saved.':'Photograph the registration card or an invoice, and the car’s details are filled in from it.'}</p>
   ${att.length?`<div class="thumbs">${att.map((u,i)=>`<div class="att"><button data-a="bigatt" data-v="${i}" aria-label="See photo ${i+1} big"><img src="${u}" alt=""></button><button class="x" data-a="unatt" data-v="${i}" aria-label="Remove photo ${i+1}">✕</button></div>`).join('')}</div><p class="dim">Tap a photo to see it big.</p>`:''}
   <textarea id="msg" rows="2" dir="auto" aria-label="Message" placeholder="${att.length?'Optional: front tyres changed today, save the numbers':c?'When was the last oil change?':'Or write it: Toyota Yaris, AB-123-CD, 60 000 km'}">${esc(msg)}</textarea>
   <div class="row">${picker(1,'📷 Camera',att.length?'':'main')}${picker(0,'🖼️ Photos')}</div>
@@ -56,6 +56,7 @@ function vHist(){
 function vInfo(){
   const c=car(),l=[...CARF.filter(f=>c[f[0]]).map(f=>[f[1],f[0]==='first'?nice(c.first):c[f[0]]]),...c.facts.map(f=>[f.n,f.v])];
   return `<h1>Details</h1><div class="card">${l.map(x=>`<div class="item"><span class="dim">${esc(x[0])}</span><b dir="auto" style="text-align:end">${esc(x[1])}</b></div>`).join('')||'<p class="dim">Nothing yet. A photo of the registration card fills most of it.</p>'}${btn('editcar','Edit the details','wide')}</div>
+  <div class="card"><h2>Registration card</h2>${c.docs.length?thumbs(c.docs)+'<p class="dim">Tap a photo to see it big.</p>':'<p class="dim">No photo yet. Photograph it from the Car page.</p>'}</div>
   <div class="card"><h2>Cars</h2>${btn('newcar','Add another car','wide')}<div style="height:8px"></div>${two('delcar','Delete '+esc(carName(c)),'Tap again: its history and photos go too',c.id).replace('class="warn"','class="warn wide"')}</div>
   <div class="card"><h2>Reading</h2><label>Local model<select id="reader"></select></label><p class="dim" id="who"></p></div>
   <div class="card"><h2>Backup</h2><p class="dim">Copies everything as text, to keep somewhere safe. Photos aren’t in it.</p>${btn('copy','Copy my data','wide')}<label>Paste a backup<textarea id="paste" rows="2" dir="ltr"></textarea></label>${two('restore','Restore it','Tap again: this replaces everything here')}</div>`;
@@ -64,13 +65,25 @@ function vInfo(){
 // The form where everything is checked before it's saved
 const fld=(path,label,v,o='')=>`<label>${label}<input data-p="${path}" value="${esc(v)}" ${o||'dir="auto"'}></label>`;
 const N='inputmode="decimal" data-t="num"',K='inputmode="numeric" data-t="km"',D='type="date"';
+// One change the model proposes, in words
+function fixText(c,f){
+  const o=c&&target(c,f.k,f.id),b=s=>`<b dir="auto">${esc(s)}</b>`;
+  const name=f.k==='car'?'The car':f.k==='tyre'?'Tyre, '+WHEELS.find(w=>w[0]===f.id)[1].toLowerCase():!o?'Not saved any more':f.k==='rec'?o.title+(o.d?', '+nice(o.d):''):f.k==='due'?o.what:f.id;
+  if(f.op==='delete')return `<span class="late">Delete</span> ${f.k==='photo'?'this photo':b(name)+(f.k==='rec'&&o&&o.pics.length?'<br><span class="dim">With the photos still in it</span>':'')}`;
+  if(f.op==='read')return 'Read this photo again, as a new entry';
+  if(f.op==='move'){const r=f.to!=='card'&&c&&target(c,'rec',f.to);return 'Move this photo to '+b(f.to==='card'?'Registration card':r?r.title:'a repair not saved any more')}
+  const say=(k,v)=>Array.isArray(v)?v.map(i=>i.n+(i.p!==''?' '+i.p:'')).join(', ')||'none':(k==='d'||k==='first')&&v?nice(v):v||(v===0&&k==='total'?'0':'none');
+  return b(name)+SETS[f.k].filter(s=>s[1] in f.set).map(s=>`<br><span class="dim">${esc(s[2])}: ${esc(say(s[1],o?o[s[1]]:''))} →</span> <span dir="auto">${esc(say(s[1],f.set[s[1]]))}</span>`).join('');
+}
 function vCheck(){
-  const e=cur,p=e.p,c=carOf(e.car),was=k=>c&&c[k]&&e.mode!=='car'?` (now ${esc(c[k])})`:'',ck=Object.keys(p.car);
+  const e=cur,p=e.p,fix=p.fix||[],c=carOf(e.car),was=k=>c&&c[k]&&e.mode!=='car'?` (now ${esc(c[k])})`:'',ck=Object.keys(p.car);
   return `<h1>${e.mode==='car'?'Car details':e.mode==='wheel'?'Tyre':e.mode==='rec'?'Edit':'Check, then save'}</h1>${thumbs(e.pics||[])}
-  ${!e.mode&&S.cars.length?`<label>Car<select data-a2="car">${S.cars.map(x=>`<option value="${x.id}" ${x.id===e.car?'selected':''}>${esc(carName(x))}${x.plate?', '+esc(x.plate):''}</option>`).join('')}<option value="" ${c?'':'selected'}>A new car</option></select></label>`:''}
+  ${!e.mode&&(e.pics||[]).length?`<label>Keep ${e.pics.length>1?'these photos':'this photo'} in<select data-a2="kind"><option value="other">History</option><option value="card" ${p.kind==='card'?'selected':''}>Registration card</option></select></label>`:''}
+  ${fix.length?`<div class="card"><h2>Changes to what’s saved</h2>${fix.map((f,n)=>`<div class="item"><div style="flex:1;min-width:0">${fixText(c,f)}${f.k==='photo'?thumbs([f.id]):''}</div><button data-a="rm" data-v="fix.${n}" aria-label="Leave out this change">✕</button></div>`).join('')}<p class="dim">Nothing changes until you save. ✕ leaves a change out.${fix.some(f=>f.op==='delete')?' What is deleted can’t be brought back.':''}</p></div>`:''}
+  ${!e.mode&&!fix.length&&S.cars.length?`<label>Car<select data-a2="car">${S.cars.map(x=>`<option value="${x.id}" ${x.id===e.car?'selected':''}>${esc(carName(x))}${x.plate?', '+esc(x.plate):''}</option>`).join('')}<option value="" ${c?'':'selected'}>A new car</option></select></label>`:''}
   ${!e.mode&&c&&c.plate&&p.car.plate?`<p class="late">The plate read here is not this car’s. Choose the right car, or a new one.</p>`:''}
   ${ck.length?`<div class="card"><h2>Car</h2>${CARF.filter(f=>ck.includes(f[0])).map(f=>fld('car.'+f[0],f[1]+was(f[0]),p.car[f[0]],f[0]==='first'?D:'dir="auto"')).join('')}</div>`:''}
-  ${e.mode==='wheel'?'':`<div class="card">${fld('km','Odometer (km)',p.km||'',K)}<p class="soon" id="kmw">${kmWarn()}</p></div>`}
+  ${e.mode==='wheel'||fix.length?'':`<div class="card">${fld('km','Odometer (km)',p.km||'',K)}<p class="soon" id="kmw">${kmWarn()}</p></div>`}
   ${p.rec?`<div class="card"><h2>Work done</h2>${fld('rec.title','What',p.rec.title)}<div class="two">${fld('rec.d','Date',p.rec.d,D)}${fld('rec.garage','Garage',p.rec.garage)}</div>
     <p class="dim">Lines, with the price of each</p>${p.rec.items.map((i,n)=>`<div class="line"><input data-p="rec.items.${n}.n" value="${esc(i.n)}" dir="auto" aria-label="Line ${n+1}"><input data-p="rec.items.${n}.p" value="${esc(i.p)}" ${N} aria-label="Price of line ${n+1}"><button data-a="rm" data-v="rec.items.${n}" aria-label="Remove line ${n+1}">✕</button></div>`).join('')}${btn('add','Add a line','wide','item')}
     <div class="two">${fld('rec.total','Total',p.rec.total,N)}${fld('rec.cur','Currency',p.rec.cur)}</div><p class="soon" id="sumw">${sumWarn()}</p>${fld('rec.note','Note',p.rec.note)}</div>`:''}
@@ -79,7 +92,7 @@ function vCheck(){
   ${p.facts.length||e.mode==='car'?`<div class="card"><h2>Other details</h2>${p.facts.map((f,n)=>`<div class="line" style="grid-template-columns:1fr 1fr 44px"><input data-p="facts.${n}.n" value="${esc(f.n)}" dir="auto" aria-label="Name"><input data-p="facts.${n}.v" value="${esc(f.v)}" dir="auto" aria-label="Value"><button data-a="rm" data-v="facts.${n}" aria-label="Remove">✕</button></div>`).join('')}${e.mode==='car'?btn('add','Add a detail','wide','fact'):''}</div>`:''}
   ${p.next.length?`<div class="card"><h2>Coming up</h2>${p.next.map((x,n)=>`<div class="sub"><label>What<input data-p="next.${n}.what" value="${esc(x.what)}" list="kinds" dir="auto"></label><div class="two">${fld(`next.${n}.d`,'On',x.d,D)}${fld(`next.${n}.km`,'Or at (km)',x.km||'',K)}</div>${x.auto&&(x.auto.d||x.auto.km)?`<p class="dim">Worked out as ${OIL.months} months or ${kms(OIL.km)} after this oil change. Change it if you like.</p>`:''}<label class="tick"><input type="checkbox" data-p="next.${n}.cal" ${x.cal?'checked':''}>Add to my calendar too</label>${btn('rm','Remove','',`next.${n}`)}</div>`).join('')}<p class="dim">With a date, the phone reminds you a week before and on the day.</p></div>`:''}
   <datalist id="kinds">${['Oil change','Insurance','Inspection','Road tax','Timing belt','Brake pads','Battery','Tyre rotation'].map(x=>`<option>${x}</option>`).join('')}</datalist>
-  ${e.mode?'':`<div class="row">${p.rec?'':btn('add','+ Repair','','rec')}${btn('add','+ Tyre','','tyre')}${btn('add','+ Due','','next')}</div>`}
+  ${e.mode||fix.length?'':`<div class="row">${p.rec?'':btn('add','+ Repair','','rec')}${btn('add','+ Tyre','','tyre')}${btn('add','+ Due','','next')}</div>`}
   <div class="row">${btn('back',e.mode||!e.saved?'Cancel':'Later')}${btn('keep','Save','main')}</div>`;
 }
 function kmWarn(){const c=cur&&carOf(cur.car),k=cur&&cur.p.km;return c&&k&&!cur.mode&&k<c.km&&(!cur.p.rec||!cur.p.rec.d||cur.p.rec.d>=c.kmD)?'This is less than the '+kms(c.km)+' already saved. Check it.':''}
@@ -141,18 +154,25 @@ const A={
   delrec(v){const c=car(),r=c.recs.find(x=>x.id===v);c.recs=c.recs.filter(x=>x!==r);dropPics(r.pics);save();draw()},
   editcar(){const c=car();edit({mode:'car',p:empty({car:allCar(c),km:c.km,facts:c.facts.map(f=>({...f}))})})},
   newcar(){edit({mode:'car',car:'',p:empty({car:allCar()})})},
-  delcar(v){const c=carOf(v);dropPics([...c.recs.flatMap(r=>r.pics),...S.inbox.filter(e=>e.car===v).flatMap(e=>e.pics)]);S.cars=S.cars.filter(x=>x!==c);S.inbox=S.inbox.filter(e=>e.car!==v);S.sel='';S.last=null;save();plan();view='home';draw(1)},
+  delcar(v){const c=carOf(v);dropPics([...c.docs,...c.recs.flatMap(r=>r.pics),...S.inbox.filter(e=>e.car===v).flatMap(e=>e.pics)]);S.cars=S.cars.filter(x=>x!==c);S.inbox=S.inbox.filter(e=>e.car!==v);S.sel='';S.last=null;save();plan();view='home';draw(1)},
   add(v){const p=cur.p;if(v==='item')p.rec.items.push({n:'',q:'',p:''});if(v==='fact')p.facts.push({n:'',v:''});if(v==='rec')p.rec=blankRec();if(v==='tyre')p.tyres.push(blankTyre(''));if(v==='next')p.next.push({what:'',d:'',km:0});draw()},
   rm(v){const [o,k]=at(v);o.splice(+k,1);if(cur.saved)save();draw()},
   back(){view=cur.mode==='rec'?'hist':cur.mode==='car'&&car()?'info':'home';cur=null;draw(1)},
   async keep(){
     const w=problem(cur);if(w)return toast(w);const m=cur.mode;
     if(m==='car'&&!cur.car&&!Object.values(cur.p.car).some(Boolean))return toast('Fill in at least a name or a plate');
-    if(!m&&!holds(cur.p))return toast('There is nothing to save');
+    if(!m&&!holds(cur.p)&&!cur.pics.length)return toast('There is nothing to save');
     // A repair typed by hand: its next oil change is shown before anything is saved
     if(addOil(cur)){if(cur.saved)save();draw();const i=$('[data-p^="next."]');if(i)i.closest('.card').scrollIntoView({block:'center'});return toast('Next oil change filled in. Check it, then Save')}
+    // Photos to read again are copied first, as the same changes may delete them
+    const again=[],who=cur.car;
+    if(keeping)return;keeping=true;
+    try{for(const f of (cur.p.fix||[]).filter(f=>f.op==='read')){const u=await getPic(f.id);if(!u)continue;const k=uid('p');await photos('readwrite',s=>s.put(u,k));again.push({id:uid('i'),car:who,text:'',pics:[k],p:null,err:'',saved:true})}}
+    catch(x){return toast('Could not copy the photo: the storage is full')}finally{keeping=false}
+    if(!cur)return;S.inbox.unshift(...again);
     const cal=cur.p.next.filter(n=>n.cal&&n.d&&n.what),c=apply(cur);cur=null;view=m==='rec'?'hist':m==='car'?'info':'home';draw(1);toast('Saved');
     for(const n of cal)await toCal(c,n);
+    for(const e of again)await readIn(e);
   },
   async zoom(v){const u=await getPic(v);if(!u)return toast('The photo isn’t on this phone');show(u)},
   async copy(){try{await LC.tool('copy_text',{text:JSON.stringify({...S,inbox:[]})});toast('Copied')}catch(e){toast('Could not copy')}},
@@ -183,6 +203,7 @@ document.addEventListener('input',ev=>{
 document.addEventListener('change',ev=>{
   const t=ev.target;if('pick' in t.dataset){const f=[...t.files];t.value='';if(f.length)attach(f)}
   if(t.id==='reader'){S.reader=t.value;save();who()}
+  if(t.dataset.a2==='kind'){const p=cur.p;p.kind=t.value;if(t.value==='card'){p.recOff=p.rec;p.rec=null}else p.rec=p.rec||p.recOff||null;if(cur.saved)save();draw()}
   if(t.dataset.a2==='car'){cur.car=t.value;oilDates(cur);if(cur.saved)save();draw()}
 });
 $('#big img').onclick=()=>$('#big').classList.toggle('z');$('#bigx').onclick=()=>$('#big').hidden=true;
