@@ -1,0 +1,27 @@
+{
+  "slug": "remote-helper",
+  "name": "Remote Helper",
+  "icon": "🛟",
+  "color": "#3d5a61",
+  "description": "Fix or set up your TV with the remote you already have. Take a photo of your remote, say what's wrong, and point your phone at the screen: the AI reads it and shows you which button to press, one step at a time. It needs the camera and an AI model that can read pictures.",
+  "category": "Tools",
+  "changes": "",
+  "author": "sigmaSd",
+  "authorId": 22427111,
+  "version": 1,
+  "updated": "2026-12-29",
+  "license": "MIT",
+  "page": "index.html",
+  "folder": "remote-helper",
+  "sites": [],
+  "uses": [
+    "your model",
+    "the camera or microphone"
+  ],
+  "screenshots": [
+    "1.jpg",
+    "2.jpg",
+    "3.jpg"
+  ],
+  "try": "off"
+}
