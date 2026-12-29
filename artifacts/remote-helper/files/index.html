@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Remote Helper</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<section id="home" class="screen">
+  <div class="col">
+    <h1>Remote Helper</h1>
+    <h2>Your remote</h2>
+    <div id="cards"></div>
+  </div>
+  <div class="col">
+    <label class="h2" for="goal">What's wrong, or what do you want?</label>
+    <textarea id="goal" rows="4" placeholder="The TV has a picture but no sound"></textarea>
+    <p id="homeErr" class="err" role="alert"></p>
+    <button id="start" class="btn main">Start</button>
+    <p id="who" class="dim"></p>
+    <div id="sessions"></div>
+  </div>
+</section>
+
+<section id="scan" class="screen" hidden>
+  <video id="scanVid" autoplay muted playsinline></video>
+  <img id="scanImg" alt="Your photo of the remote" hidden>
+  <div class="scanbar">
+    <div id="scanMsg" aria-live="polite"></div>
+    <div id="scanBtns" class="btns"></div>
+    <input id="file" type="file" accept="image/*" hidden>
+  </div>
+</section>
+
+<section id="review" class="screen" hidden>
+  <div class="photo"><img id="revImg" alt="Your photo of the remote"></div>
+  <div class="revdraw"><div id="revRemote"></div></div>
+  <div class="revside">
+    <label class="h2" for="revName">Name</label>
+    <input id="revName" type="text">
+    <p class="dim">Tap a button in the drawing if its name or job is wrong.</p>
+    <p id="revErr" class="err" role="alert"></p>
+    <button id="revSave" class="btn main">Save remote</button>
+    <button id="revAgain" class="btn">Scan again</button>
+    <button id="revDel" class="btn">Delete remote</button>
+    <button id="revBack" class="btn">Back</button>
+  </div>
+</section>
+
+<section id="run" class="screen" hidden>
+  <div id="cam">
+    <div id="stage">
+      <video id="vid" autoplay muted playsinline></video>
+      <svg id="quad" preserveAspectRatio="none" viewBox="0 0 1 1"><path id="shade" fill-rule="evenodd"/><polygon id="edge"/></svg>
+      <div id="handles"></div>
+    </div>
+    <img id="still" alt="The picture being read" hidden>
+    <div id="signal"></div>
+    <div id="chip" role="status"></div>
+    <button id="grow" aria-label="Bigger video"><svg viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/></svg></button>
+  </div>
+  <div id="ctl">
+    <div id="text" aria-live="polite"><div id="say"></div><div id="why"></div></div>
+    <div id="btns" class="btns"></div>
+  </div>
+  <div id="rem">
+    <div id="mini" aria-hidden="true"></div>
+    <div id="zoom"></div>
+    <nav id="tools">
+      <button data-t="pause" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M9 5v14M15 5v14"/></svg><span>Pause</span></button>
+      <button data-t="comment" aria-label="Comment"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H10l-4 4v-4H4z"/></svg><span>Comment</span></button>
+      <button data-t="steps" aria-label="Steps"><svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4 6h1M4 12h1M4 18h1"/></svg><span>Steps</span></button>
+      <button data-t="corners" aria-label="Corners"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg><span>Corners</span></button>
+      <button data-t="end" aria-label="End"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg><span>End</span></button>
+    </nav>
+  </div>
+</section>
+
+<div id="veil" hidden><div id="sheet" role="dialog" aria-modal="true"></div></div>
+
+<script src="remote.js"></script>
+<script src="app.js"></script>
+<script src="sessions.js"></script>
+<script>load().then(loadSessions).then(home);</script>
+</body>
+</html>
