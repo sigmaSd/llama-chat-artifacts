@@ -4,7 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#8fd3ff">
-<title>Pop Games</title>
+<meta name="llamachat-share" content="*/*">
+<title>ألعاب الأطفال</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 html,body{height:100%;overflow:hidden;overscroll-behavior:none;touch-action:none;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
@@ -15,7 +16,7 @@ button{font:inherit;border:0;background:none;color:inherit;cursor:pointer}
 
 /* Home */
 #home .tiles{position:absolute;inset:0;display:grid;grid-template-columns:repeat(3,1fr);gap:5vmin 4vmin;padding:16vmin 5vmin 6vmin;align-content:center;justify-items:center}
-@media (orientation:landscape){#home .tiles{grid-template-columns:repeat(3,1fr);padding:14vmin 10vmin 6vmin}}
+@media (orientation:landscape){#home .tiles{grid-template-columns:repeat(5,1fr);padding:20vmin 6vmin 6vmin}#home .tile{max-width:30vh}}
 #home .tiles{pointer-events:none}
 .ar-font{font-family:"Noto Naskh Arabic","Amiri",serif;font-weight:700}
 .tile{pointer-events:auto;width:100%;max-width:20vh;aspect-ratio:1;border-radius:10vmin;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1vmin;font-size:min(14vmin,11vh);line-height:1;box-shadow:0 2.2vmin 0 rgba(0,0,0,.13);transition:transform .12s}
@@ -26,6 +27,45 @@ button{font:inherit;border:0;background:none;color:inherit;cursor:pointer}
 .tile small svg{width:1em;height:1em;vertical-align:middle}
 .cloud{position:absolute;font-size:12vmin;opacity:.85;pointer-events:none;animation:drift 40s linear infinite}
 @keyframes drift{from{transform:translateX(-30vw)}to{transform:translateX(130vw)}}
+
+.title{position:absolute;left:20vmin;right:20vmin;top:max(3vmin,env(safe-area-inset-top));height:min(15vmin,72px);display:flex;align-items:center;justify-content:center;font-size:min(8.5vmin,42px);line-height:1;color:#1e3a8a;pointer-events:none;z-index:2}
+.tile.dhikr{direction:rtl;color:#14532d}
+.tile.dhikr .ar-font{font-size:.6em;line-height:1.5;white-space:nowrap}
+@media (orientation:portrait){.tile.dhikr{grid-column:1/-1;flex-direction:row;gap:4vmin;aspect-ratio:auto;height:min(24vmin,16vh);max-width:calc(60vh + 8vmin)}.tile.dhikr .ar-font{font-size:.8em}}
+@media (orientation:landscape){.tile.dhikr .ar-font{font-size:.42em}}
+
+/* Dhikr garden */
+.garden{isolation:isolate;position:absolute;left:0;right:0;top:0;height:50%;overflow:hidden}
+.garden .hill{position:absolute;left:-15%;right:-15%;bottom:0;height:46%;border-radius:50% 50% 0 0/45% 45% 0 0;background:linear-gradient(#bef264,#4ade80)}
+.garden .sun{position:absolute;left:50%;top:max(5vmin,env(safe-area-inset-top));margin-left:-.5em;font-size:min(18vmin,12vh);line-height:1}
+.plant{position:absolute;line-height:1;transform-origin:50% 100%;translate:-50% 0;rotate:calc(var(--tx,0) * 9deg);transition:rotate .3s ease-out}
+.dhikrs{position:absolute;left:0;right:0;bottom:0;height:50%;background:#4ade80;display:grid;grid-template-columns:repeat(6,1fr);grid-auto-rows:1fr;gap:3vmin;padding:3vmin 4vmin max(4vmin,env(safe-area-inset-bottom));direction:rtl}
+.dcard{grid-column:span 3;position:relative;display:flex;align-items:center;justify-content:center;border-radius:6vmin;background:var(--c);color:#1e293b;font-size:min(7.6vmin,5vh);line-height:1.6;box-shadow:0 1.4vmin 0 #0002;transition:box-shadow .2s}
+.dcard:last-child{grid-column:span 6}
+.dcard i{position:absolute;left:3vmin;bottom:1.5vmin;font-style:normal;font-size:.62em;line-height:1}
+.dcard.now{box-shadow:0 0 0 1.2vmin #fff,0 0 5vmin 2vmin #fef08a;z-index:1}
+@media (orientation:landscape){.dcard{grid-column:span 2;font-size:min(8vmin,3.6vw)}.dcard:nth-child(n+4){grid-column:span 3}}
+
+/* Real photos of the animals */
+img.photo{display:block;width:100%;height:100%;object-fit:cover;border-radius:inherit;pointer-events:none}
+.reveal .friend.real{width:min(78vmin,56vh);height:min(78vmin,56vh);border-radius:14vmin;overflow:hidden;border:2.4vmin solid #fff;box-shadow:0 2vmin 6vmin #0005}
+.sticker.real span{position:absolute;inset:1.6vmin;border-radius:5vmin;overflow:hidden}
+.sticker.real b{background:#fffd;border-radius:10px;padding:1px 6px}
+.sticker.real.no span{filter:grayscale(1) blur(9px);opacity:.35}
+.row .mark img.photo{border-radius:12px}
+#guide .big img.photo{width:220px;height:220px;border-radius:50%}
+.credits{font-size:12px;color:#64748b;line-height:1.7}
+.credits a{color:#2563eb}
+
+/* Greeting when the app opens */
+#intro{background:radial-gradient(circle at 50% 42%,#fffbeb,#fde68a 45%,#8fd3ff);z-index:30}
+#introText{position:absolute;inset:18vmin 6vmin 30vmin;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5vmin;direction:rtl;text-align:center;font-size:min(9vmin,8vh);line-height:1.7;color:#1e3a8a}
+#introText div:first-child{color:#92400e}
+#introPlay{position:absolute;left:50%;bottom:9vmin;translate:-50% 0;width:22vmin;height:22vmin;max-width:110px;max-height:110px;border-radius:50%;background:#22c55e;color:#fff;font-size:min(10vmin,50px);display:none;align-items:center;justify-content:center;box-shadow:0 1.4vmin 0 #15803d;animation:pulse 1.2s ease-in-out infinite}
+#intro.wait #introPlay{display:flex}
+#introSkip{right:3vmin}
+@keyframes pulse{50%{transform:scale(1.1)}}
+#introEdit{width:100%;min-height:110px;margin-top:10px;padding:10px 12px;border:1px solid #cbd5e1;border-radius:12px;font-size:22px;line-height:1.7;direction:rtl;resize:vertical;user-select:text;-webkit-user-select:text}
 
 /* Hold buttons: a quick tap does nothing, so small hands don't leave by accident */
 .hold{position:absolute;top:max(3vmin,env(safe-area-inset-top));width:15vmin;height:15vmin;max-width:72px;max-height:72px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:min(7vmin,34px);background:#ffffff8c;z-index:20}
@@ -69,10 +109,15 @@ button{font:inherit;border:0;background:none;color:inherit;cursor:pointer}
 .total .dots{display:grid;gap:1.6vmin}
 .total .dots i{width:5.5vmin;height:5.5vmin;border-radius:50%;background:#f97316}
 .bowl{position:absolute;left:50%;top:20%;transform:translateX(-50%);width:min(64vmin,42vh);aspect-ratio:1;border-radius:50%;background:#fff;border:2.4vmin solid #fff;box-shadow:inset 0 0 0 1vmin #e2e8f0,0 2vmin 0 #0002;overflow:hidden}
-.paint{position:absolute;inset:0;border-radius:50%;transform:scale(0);transition:transform .5s cubic-bezier(.3,1.5,.5,1),background-color .7s}
+.paint{position:absolute;inset:0;border-radius:50%;transform:scale(0);transition:transform .5s cubic-bezier(.3,1.5,.5,1)}
 .paint.full{transform:scale(1)}
 .paint::after{content:"";position:absolute;left:18%;top:14%;width:28%;height:18%;border-radius:50%;background:#ffffff70;transform:rotate(-25deg)}
-.pots{position:absolute;left:0;right:0;bottom:max(7vh,env(safe-area-inset-bottom));display:flex;justify-content:space-evenly}
+.pots{position:absolute;left:0;right:0;bottom:max(6vh,env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(3,auto);gap:5vmin 0;justify-content:space-evenly}
+@media (orientation:landscape){.pots{grid-template-columns:repeat(6,auto)}}
+.sizecol{position:relative;display:flex;justify-content:center;flex:1 1 0;min-width:0}
+.sizecol.big{flex-grow:1.5}
+.sizename{position:absolute;top:calc(100% + 2.5vh);left:0;right:0;text-align:center;direction:rtl;font-family:"Noto Naskh Arabic","Amiri",serif;font-weight:700;font-size:min(8vmin,5.4vh);line-height:1.45;color:#14532d}
+.sizename span{display:block;white-space:nowrap}
 .pot{width:min(25vmin,17vh);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 34% 30%,#fffa 0 9%,transparent 10%),var(--c);box-shadow:0 1.6vmin 0 color-mix(in srgb,var(--c) 70%,black);transition:transform .1s}
 .pot:active{transform:translateY(1vmin) scale(.95)}
 /* Tilt: --tx goes from -1 (tipped left) to 1 (tipped right) */
@@ -172,14 +217,16 @@ button{font:inherit;border:0;background:none;color:inherit;cursor:pointer}
 <section id="home" class="screen on">
   <div class="cloud" style="top:6vh;animation-delay:-8s">☁️</div>
   <div class="cloud" style="top:20vh;animation-delay:-27s;animation-duration:55s">☁️</div>
+  <div class="title ar-font">ألعاب الأطفال</div>
   <div class="tiles">
+    <button class="tile dhikr" style="background:#d9f99d" data-game="dhikr"><span>🌴</span><span class="ar-font">سُبْحَانَ اللّٰهِ</span></button>
     <button class="tile" style="background:#fde68a" data-game="bubbles">🫧<small>1 2 3</small></button>
     <button class="tile" style="background:#a5f3fc" data-game="letters"><span class="ar-font">أ</span><small class="ar-font" style="letter-spacing:.1em">ب ت ث</small></button>
     <button class="tile" style="background:#bbf7d0" data-game="count">🍎<small>• • •</small></button>
     <button class="tile" style="background:#fbcfe8" data-game="colors">🎈<small style="letter-spacing:0"><b style="color:#ef4444">●</b><b style="color:#3b82f6">●</b><b style="color:#facc15">●</b></small></button>
     <button class="tile" style="background:#c7d2fe" data-game="shapes" id="shapesTile"></button>
     <button class="tile" style="background:#fed7aa" data-game="sizes"><span class="row2"><span>⚽</span><span style="font-size:.45em">⚽</span></span></button>
-    <button class="tile" style="background:#e9d5ff" data-game="mixing">🎨<small style="letter-spacing:0"><b style="color:#ef4444">●</b>+<b style="color:#facc15">●</b>=<b style="color:#f97316">●</b></small></button>
+    <button class="tile" style="background:#e9d5ff" data-game="mixing">🎨<small style="letter-spacing:0"><b style="color:#ef4444">●</b><b style="color:#facc15">●</b><b style="color:#22c55e">●</b></small></button>
     <button class="tile" style="background:#fecaca" data-game="puzzle">🧩<small style="letter-spacing:0"><b style="color:#3b82f6">■</b> <b style="color:#22c55e">▲</b></small></button>
     <button class="tile" style="background:#fffdf7" data-game="paint">🖍️<small style="letter-spacing:0"><b style="color:#ef4444">~</b><b style="color:#22c55e">~</b><b style="color:#3b82f6">~</b></small></button>
   </div>
@@ -193,6 +240,12 @@ button{font:inherit;border:0;background:none;color:inherit;cursor:pointer}
   <button id="back" class="hold" aria-label="Home">🏠</button>
 </section>
 
+<section id="intro" class="screen">
+  <div id="introText" class="ar-font"></div>
+  <button id="introPlay" aria-label="Play">▶</button>
+  <button id="introSkip" class="hold" aria-label="Skip">⏭</button>
+</section>
+
 <section id="stickers" class="screen">
   <div class="grid" id="stGrid"></div>
   <button id="stBack" class="hold" aria-label="Home">🏠</button>
@@ -204,7 +257,11 @@ button{font:inherit;border:0;background:none;color:inherit;cursor:pointer}
     <p class="note">Record each word in your own voice: tap ●, say the word, and it stops by itself when you stop talking. Silence before and after is cut, and the volume is evened out. Words you haven't recorded use the setting below.</p>
     <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">
       <button class="btn rec" id="recordAll">● Record the missing words</button>
+      <button class="btn" id="exportVoices">⬆ Share my voices</button>
+      <button class="btn" id="importVoices">⬇ Import voices</button>
+      <input type="file" id="voicesFile" hidden>
     </div>
+    <p class="note">Share sends all your recordings and your greeting as one file, by WhatsApp for example. The other person shares that file to Llama Chat and picks this game, or saves it and taps Import voices.</p>
     <div id="groups"></div>
     <h2>Settings</h2><div id="settings"></div>
   </div>
@@ -219,6 +276,7 @@ button{font:inherit;border:0;background:none;color:inherit;cursor:pointer}
   <div class="acts" id="gActs"></div>
 </div>
 
+<script src="photos.js"></script>
 <script>
 "use strict";
 const $ = s => document.querySelector(s);
@@ -240,7 +298,16 @@ const SHAPES = [
   { k: "circle", ar: "دَائِرَة" }, { k: "square", ar: "مُرَبَّع" }, { k: "triangle", ar: "مُثَلَّث" },
   { k: "star", ar: "نَجْمَة" }, { k: "heart", ar: "قَلْب" },
 ];
-const SIZES = [{ k: "big", ar: "كَبِير" }, { k: "small", ar: "صَغِير" }];
+// Big and small, for masculine things (🎈) and feminine ones (⚽).
+const SIZES = [{ k: "big", ar: "كَبِير", e: "🎈", big: true }, { k: "small", ar: "صَغِير", e: "🎈" },
+  { k: "bigF", ar: "كَبِيرَة", e: "⚽", big: true }, { k: "smallF", ar: "صَغِيرَة", e: "⚽" }];
+// The things shown big and small; f: feminine. The star's name is the one of the shapes.
+const SIZE_THINGS = [
+  { k: "t_ball", e: "⚽", ar: "كُرَة", f: true }, { k: "t_apple", e: "🍎", ar: "تُفَّاحَة", f: true }, { k: "t_balloon", e: "🎈", ar: "بَالُون" },
+  { k: "star", e: "⭐", ar: "نَجْمَة", f: true }, { k: "t_car", e: "🚗", ar: "سَيَّارَة", f: true }, { k: "t_strawberry", e: "🍓", ar: "فَرَاوِلَة", f: true },
+  { k: "t_flower", e: "🌸", ar: "زَهْرَة", f: true }, { k: "t_bus", e: "🚌", ar: "حَافِلَة", f: true }, { k: "t_orange", e: "🍊", ar: "بُرْتُقَالَة", f: true },
+  { k: "t_basketball", e: "🏀", ar: "كُرَة سَلَّة", f: true },
+];
 // The letter as written alone, and its name.
 const LETTERS = [["أ", "أَلِف"], ["ب", "بَاء"], ["ت", "تَاء"], ["ث", "ثَاء"], ["ج", "جِيم"], ["ح", "حَاء"], ["خ", "خَاء"],
   ["د", "دَال"], ["ذ", "ذَال"], ["ر", "رَاء"], ["ز", "زَاي"], ["س", "سِين"], ["ش", "شِين"], ["ص", "صَاد"],
@@ -251,20 +318,43 @@ const FRIENDS = [
   { k: "lion", e: "🦁", ar: "أَسَد" }, { k: "elephant", e: "🐘", ar: "فِيل" }, { k: "giraffe", e: "🦒", ar: "زَرَافَة" },
   { k: "penguin", e: "🐧", ar: "بِطْرِيق" }, { k: "rabbit", e: "🐰", ar: "أَرْنَب" }, { k: "cat", e: "🐱", ar: "قِطَّة" },
   { k: "turtle", e: "🐢", ar: "سُلَحْفَاة" }, { k: "butterfly", e: "🦋", ar: "فَرَاشَة" }, { k: "dolphin", e: "🐬", ar: "دُلْفِين" },
-  { k: "monkey", e: "🐵", ar: "قِرْد" },
+  { k: "cow", e: "🐮", ar: "بَقَرَة" },
+];
+const PHOTOS = window.PHOTOS || {}, CREDITS = window.PHOTO_CREDITS || {};
+/** A friend's photo; its emoji only if the photos didn't load. */
+const friendPic = f => PHOTOS[f.k] ? `<img class="photo" src="${PHOTOS[f.k]}" alt="">` : f.e;
+// The greeting said when the app opens; its text is the parent's own, from Settings.
+const INTRO = { k: "intro", group: "intro", mark: "👋", get ar() { return S.introText; },
+  get tts() { return S.introText.replace(/لّٰه/g, "له").replace(/ٰ/g, "").replace(/\n+/g, "، "); } };
+// Each dhikr plants its own kind in the garden.
+const DHIKR = [
+  // ar: as shown, with every mark; tts: for the phone's voice, which stops on the last letter.
+  { k: "d_subhan", ar: "سُبْحَانَ اللّٰهِ", tts: "سُبْحَانَ الله", e: "🌴", c: "#fef08a" },
+  { k: "d_hamd", ar: "الْحَمْدُ لِلّٰهِ", tts: "الْحَمْدُ لِلَّه", e: "🌳", c: "#bae6fd" },
+  { k: "d_akbar", ar: "اللّٰهُ أَكْبَرُ", tts: "الله أَكْبَر", e: "🌲", c: "#fed7aa" },
+  { k: "d_tahlil", ar: "لَا إِلٰهَ إِلَّا اللّٰهُ", tts: "لَا إِلَهَ إِلَّا الله", e: "🌻", c: "#fbcfe8" },
+  { k: "d_hawqala", ar: "لَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللّٰهِ", tts: "لَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِالله", e: "🌷", c: "#ddd6fe" },
 ];
 const WORDS = [
+  INTRO,
+  ...DHIKR.map(d => ({ ...d, mark: d.e, group: "dhikr" })),
   ...NUM_AR.slice(1).map((ar, i) => ({ k: "n" + (i + 1), ar, n: i + 1, group: "num" })),
   ...LETTERS.map(([ch, ar], i) => ({ k: "l" + (i + 1), ch, ar, i, group: "let" })),
-  ...FRIENDS.map(f => ({ ...f, mark: f.e, group: "friend" })),
+  ...FRIENDS.map(f => ({ ...f, mark: friendPic(f), group: "friend" })),
   ...COLORS.map(c => ({ ...c, group: "col" })),
   ...SHAPES.map(x => ({ ...x, group: "shape" })),
   ...SIZES.map(x => ({ ...x, group: "size" })),
+  ...SIZE_THINGS.filter(x => x.k !== "star").map(x => ({ ...x, mark: x.e, group: "thing" })),
   { k: "bravo", ar: "أَحْسَنْت", group: "praise", mark: "👏" },
 ];
+/** Religious words are only ever said in a person's own voice, never the phone's. */
+const humanOnly = w => w.group === "intro" || w.group === "dhikr";
 const GROUPS = [
+  { g: "intro", title: "Greeting", note: "Shown when the app opens, and said only once you record it: the phone's voice isn't used. Write your own text, then tap ● to say it in your voice (up to 25 seconds; it stops by itself after 2 seconds of silence). If you change the text later, record it again." },
+  { g: "dhikr", title: "Adhkar · الأذكار", note: "Said in the dhikr garden, when its card is tapped. Only in your own voice: the phone's voice is never used for these, so record each one." },
   { g: "num", title: "Numbers" }, { g: "col", title: "Colors" }, { g: "shape", title: "Shapes" },
-  { g: "size", title: "Big and small" },
+  { g: "size", title: "Big and small", note: "Said after the thing's name: كبير for 🎈, كبيرة for ⚽ and the others." },
+  { g: "thing", title: "Names of things", note: "Said in Big and small. The star uses its word from Shapes." },
   { g: "let", title: "Letters", note: "Say the letter's name. Only the letters chosen in Settings are shown." },
   { g: "friend", title: "Surprise friends", note: "Said when a surprise gift opens." },
   { g: "praise", title: "Praise", note: "Played when a group is counted. Without it, a happy chime plays." },
@@ -286,7 +376,8 @@ const shapeSvg = (k, c) => `<svg viewBox="0 0 100 100">${SHAPE_SVG[k](`fill="${c
 const word = k => WORDS.find(w => w.k === k);
 
 // ---------- Settings ----------
-const S = Object.assign({ maxNum: 5, maxCount: 5, digits: "w", phoneVoice: true, sounds: true, colors: 6, motion: true, maxLetter: 7, surprises: true },
+const S = Object.assign({ maxNum: 5, maxCount: 5, digits: "w", phoneVoice: true, sounds: true, colors: 6, motion: true, maxLetter: 7, surprises: true, music: true,
+  intro: true, introText: "بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِيمِ" },
   JSON.parse(localStorage.getItem("popSettings") || "{}"));
 const saveSettings = () => localStorage.setItem("popSettings", JSON.stringify(S));
 const digit = n => S.digits === "e" ? String(n).replace(/\d/g, d => "٠١٢٣٤٥٦٧٨٩"[d]) : String(n);
@@ -334,8 +425,60 @@ async function saveRec(k, bytes) {
 }
 async function deleteRec(k) { await store("readwrite", s => s.delete(k)); recs.delete(k); }
 
-let voice = null;
+// A tune for each surprise friend: wave, seconds per beat, volume, and its notes as note:beats ("-" rests).
+const TUNES = {
+  lion: ["square", .25, .07, "G3:1 C4:2 C4:1 E4:2 C4:1 G4:3 E4:1 G4:1 C5:4"],
+  elephant: ["square", .27, .09, "C3:2 G3:1 E3:1 C3:2 G3:2 A3:1 G3:1 E3:1 D3:1 C3:4"],
+  giraffe: ["triangle", .25, .16, "C4:1 E4:1 G4:1 C5:1 E5:2 D5:1 C5:1 A4:1 C5:1 E5:1 G5:1 C6:4"],
+  penguin: ["triangle", .25, .16, "E5:1 C5:1 E5:1 C5:1 F5:1 D5:1 F5:1 D5:1 G5:1 E5:1 F5:1 D5:1 C5:1 G4:1 C5:2"],
+  rabbit: ["triangle", .16, .15, "G5:1 -:1 E5:1 G5:1 C6:2 G5:2 A5:1 -:1 F5:1 A5:1 G5:2 E5:2 D5:1 E5:1 F5:1 D5:1 C5:4"],
+  cat: ["triangle", .25, .17, "A4:2 C5:1 B4:1 A4:2 E4:2 F4:1 A4:1 G#4:2 A4:4"],
+  turtle: ["triangle", .3, .19, "C4:2 D4:2 E4:2 G4:2 E4:2 D4:1 C4:3"],
+  butterfly: ["sine", .14, .14, "E5:1 G5:1 B5:1 G5:1 F5:1 A5:1 C6:1 A5:1 G5:1 B5:1 D6:1 B5:1 C6:2 B5:1 A5:1 G5:2 E5:2 D5:1 F5:1 E5:1 D5:1 C5:4"],
+  dolphin: ["sine", .25, .18, "G4:1 C5:1 E5:2 D5:1 E5:1 G5:2 A5:1 G5:1 E5:1 D5:1 C5:4"],
+  cow: ["triangle", .28, .18, "G3:2 C4:1 E4:1 D4:2 C4:2 E4:1 G4:1 E4:1 C4:1 D4:2 G3:2 C4:4"],
+};
+const SEMI = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+const hz = n => 440 * 2 ** ((SEMI[n[0]] + (n[1] === "#" ? 1 : 0) + (n.slice(-1) - 4) * 12 - 9) / 12);
+let tune = null;
+function stopTune() {
+  if (!tune) return;
+  const g = tune; tune = null;
+  g.gain.setTargetAtTime(0, audio().currentTime, .04);
+  setTimeout(() => g.disconnect(), 300);
+}
+/** Plays a friend's tune, with a soft octave under it. Returns how long it takes, 0 when music is off. */
+function playTune(k) {
+  stopTune();
+  if (!S.music || !TUNES[k]) return 0;
+  const [type, beat, vol, notes] = TUNES[k], a = audio(), out = a.createGain(), t0 = a.currentTime + .05;
+  out.connect(a.destination); tune = out;
+  let t = 0;
+  for (const x of notes.split(" ")) {
+    const [n, b] = x.split(":"), d = b * beat;
+    if (n !== "-") for (const [f, w, v] of [[hz(n), type, vol], [hz(n) / 2, "sine", vol * .5]]) {
+      const o = a.createOscillator(), g = a.createGain(), s = t0 + t, len = d + .12;
+      o.type = w; o.frequency.value = f;
+      g.gain.setValueAtTime(.0001, s); g.gain.linearRampToValueAtTime(v, s + .015); g.gain.exponentialRampToValueAtTime(.0005, s + len);
+      o.connect(g).connect(out); o.start(s); o.stop(s + len + .02);
+    }
+    t += d;
+  }
+  return t;
+}
+
+let voice = null, nextT = 0;
+/** Runs [f] once a word of [d] seconds has been said; a new word, or leaving, cancels it. */
+function afterVoice(d, f, gap = 80) {
+  let tries = 0;
+  const go = () => {
+    if (window.speechSynthesis && speechSynthesis.speaking && ++tries < 14) nextT = setTimeout(go, 150);
+    else f();
+  };
+  nextT = setTimeout(go, d * 1000 + gap);
+}
 function stopVoice() {
+  clearTimeout(nextT); stopTune();
   if (voice) { try { voice.stop(); } catch (_) {} voice = null; }
   if (window.speechSynthesis) speechSynthesis.cancel();
 }
@@ -348,13 +491,23 @@ function say(k) {
     return b.duration;
   }
   const w = word(k);
-  if (w && S.phoneVoice && window.speechSynthesis && window.SpeechSynthesisUtterance) {
-    const u = new SpeechSynthesisUtterance(w.ar); u.lang = "ar";
-    const v = speechSynthesis.getVoices().find(v => /^ar/i.test(v.lang)); if (v) u.voice = v;
-    speechSynthesis.speak(u);
-    return .9;
-  }
-  return 0;
+  return w && !humanOnly(w) && speak(w.tts || w.ar) ? .9 : 0;
+}
+/** The phone's voice, if allowed. */
+function speak(text) {
+  if (!S.phoneVoice || !window.speechSynthesis || !window.SpeechSynthesisUtterance) return false;
+  const u = new SpeechSynthesisUtterance(text); u.lang = "ar";
+  const v = speechSynthesis.getVoices().find(v => /^ar/i.test(v.lang)); if (v) u.voice = v;
+  speechSynthesis.speak(u);
+  return true;
+}
+/** Says a thing's name, then its size: "كرة كبيرة". */
+function saySize(thing, size) {
+  let k = size + (thing.f ? "F" : "");
+  if (!recs.has(thing.k) && !recs.has(k) && S.phoneVoice) { stopVoice(); speak(thing.ar + " " + word(k).ar); return; }
+  // With the phone's voice off, the parent's كبير is still better than silence.
+  if (!recs.has(k) && !S.phoneVoice) k = size;
+  afterVoice(say(thing.k), () => say(k));
 }
 document.addEventListener("visibilitychange", () => document.hidden && stopVoice());
 
@@ -523,6 +676,7 @@ const GAMES = {
       float(b, s, s, e => { const [x, y] = center(e); say("l" + (i + 1)); popSound(); burst(x, y, getComputedStyle(e).getPropertyValue("--c"), 18, s / 9); }, at);
     },
   },
+  dhikr: { start: dhikrStart },
   sizes: { start: sizesRound },
   mixing: { start: mixStart },
   puzzle: { start: puzzleRound, round: 0 },
@@ -617,8 +771,52 @@ function finish(items, n) {
   later(countRound, Math.max(2600, d * 1000 + 1500));
 }
 
+// ---------- Dhikr garden ----------
+// Where each plant grows: from the left and from the bottom of the garden (%), and its size. The back row fills first.
+const BEDS = [[50, 36, .8], [28, 34, .8], [72, 34, .8], [10, 28, .8], [90, 28, .8], [39, 13, 1], [61, 13, 1], [19, 9, 1], [81, 9, 1], [50, 2, 1.1]];
+/** A tap says the dhikr and plants a tree; a full garden is celebrated, then a new one starts. */
+function dhikrStart() {
+  stage.innerHTML = "";
+  const garden = el("div", "garden", '<div class="sun">☀️</div><div class="hill"></div>'), cards = el("div", "dhikrs");
+  let planted = 0, until = 0;
+  // A dhikr is always heard whole: taps meanwhile don't cut it.
+  const saying = () => performance.now() < until ||
+    (!!window.speechSynthesis && speechSynthesis.speaking && performance.now() < until + 5000);
+  const settle = f => { const go = () => saying() ? later(go, 150) : f(); go(); };
+  for (const d of DHIKR) {
+    const card = el("button", "dcard ar-font", `<span>${d.ar}</span><i>${d.e}</i>`);
+    card.style.setProperty("--c", d.c);
+    card.addEventListener("pointerdown", e => {
+      e.stopPropagation();
+      if (saying() || planted >= BEDS.length) return;
+      until = performance.now() + Math.max(900, say(d.k) * 1000 + 150);
+      if (!recs.has(d.k) && S.sounds) tone([392, 440, 523, 587, 659][DHIKR.indexOf(d)], 0, .7, "sine", .14); // not recorded yet: a soft note
+      card.classList.add("now");
+      card.animate([{ transform: "scale(1)" }, { transform: "scale(1.06)" }, { transform: "scale(1)" }], { duration: 600, easing: "ease-out" });
+      settle(() => card.classList.remove("now"));
+      const [x, y, s] = BEDS[planted++], p = el("div", "plant", d.e);
+      p.style.cssText = `left:${x}%;bottom:${y}%;font-size:calc(min(19vmin,13vh) * ${s});z-index:${100 - y}`;
+      garden.append(p);
+      p.animate([{ transform: "scale(0)" }, { transform: "scale(.9,1.15)", offset: .7 }, { transform: "scale(1)" }], { duration: 900, easing: "ease-out" });
+      const r = garden.getBoundingClientRect();
+      burst(r.left + r.width * x / 100, r.bottom - r.height * (y + 8) / 100, ["#fde047", "#fef9c3", "#86efac"], 12, 9);
+      if (planted === BEDS.length) settle(() => later(full, 400));
+    });
+    cards.append(card);
+  }
+  const full = () => {
+    const sun = garden.querySelector(".sun"); sun.textContent = "🌈";
+    sun.animate([{ transform: "scale(0)" }, { transform: "scale(1.3)" }, { transform: "scale(1)" }], { duration: 800, easing: "ease-out" });
+    garden.querySelectorAll(".plant").forEach((p, i) => p.animate(
+      [{ transform: "rotate(0)" }, { transform: "rotate(-9deg)" }, { transform: "rotate(9deg)" }, { transform: "rotate(0)" }], { duration: 1100, iterations: 3, delay: i * 60 }));
+    confetti();
+    const d = recs.has("bravo") ? say("bravo") : (S.sounds && chime(), .5);
+    later(dhikrStart, Math.max(4500, d * 1000 + 2000));
+  };
+  stage.append(garden, cards);
+}
+
 // ---------- Big and small ----------
-const SIZE_THINGS = ["⚽", "🍎", "🎈", "⭐", "🚗", "🍓", "🌸", "🚌", "🍊", "🏀"];
 function sizesRound() {
   stage.innerHTML = '<div class="ground"></div>';
   const g = GAMES.sizes, thing = pick(SIZE_THINGS), W = innerWidth, H = innerHeight;
@@ -627,14 +825,17 @@ function sizesRound() {
   if (Math.random() < .5) pair.reverse();
   const tapped = new Set();
   pair.forEach((p, i) => {
-    const it = el("div", "item", thing);
+    const it = el("div", "item", thing.e), col = el("div", "sizecol " + p.k);
+    const name = el("div", "sizename", `<span>${thing.ar}</span><span>${word(p.k + (thing.f ? "F" : "")).ar}</span>`);
     it.style.fontSize = p.s + "px";
     it.style.transformOrigin = "50% 100%";
     it.style.setProperty("--roll", p.k === "big" ? 3 : 11); // the small one rolls further
     it.animate([{ transform: "scale(0)" }, { transform: "scale(1)" }], { duration: 400, delay: i * 150, easing: "cubic-bezier(.3,1.6,.5,1)", fill: "backwards" });
-    it.addEventListener("pointerdown", e => {
+    // Touching the name counts as touching the thing.
+    col.addEventListener("pointerdown", e => {
       e.stopPropagation();
-      say(p.k);
+      saySize(thing, p.k);
+      name.animate([{ transform: "scale(1)" }, { transform: "scale(1.25)" }, { transform: "scale(1)" }], { duration: 600, easing: "ease-out" });
       if (S.sounds) p.k === "big" ? tone(170, 0, .4, "sine", .32, 100) : tone(900, 0, .16, "sine", .2, 1500);
       // Big moves slow and heavy, small quick and bouncy.
       it.animate(p.k === "big"
@@ -642,40 +843,35 @@ function sizesRound() {
         : [{ transform: "translateY(0)" }, { transform: "translateY(-12vmin)" }, { transform: "translateY(0)" }, { transform: "translateY(-5vmin)" }, { transform: "translateY(0)" }],
         { duration: p.k === "big" ? 700 : 500, easing: "ease-out" });
       tapped.add(p.k);
-      if (tapped.size === 2 && !g.next) g.next = later(() => { g.next = 0; sizesRound(); }, 2600);
+      if (tapped.size === 2 && !g.next) g.next = later(() => { g.next = 0; sizesRound(); }, 3400);
     });
-    box.append(it);
+    col.append(it, name); box.append(col);
   });
   g.next = 0;
   stage.append(box);
 }
 
-// ---------- Mixing colors ----------
-const MIX = { "red+yellow": "orange", "blue+yellow": "green", "blue+red": "purple" };
+// ---------- Color bowl ----------
 const color = k => COLORS.find(c => c.k === k);
 function mixStart() {
   stage.innerHTML = "";
   const bowl = el("div", "bowl", '<div class="paint"></div>'), pots = el("div", "pots"), paint = bowl.firstChild;
   let cur = null, emptyT = 0;
   GAMES.mixing.empty = () => { const had = !!cur; clearTimeout(emptyT); paint.classList.remove("full"); cur = null; return had; };
-  // A tap pours: a drop flies into the bowl. Two different colors make a new one.
+  // A tap pours: a drop flies into the bowl, which takes that color and says its name. Colors never mix.
   const arrive = c => {
-    const mixed = cur && cur.k !== c.k && MIX[[cur.k, c.k].sort().join("+")];
-    const next = mixed ? color(mixed) : c;
-    paint.style.backgroundColor = next.c;
+    paint.style.backgroundColor = c.c;
     paint.classList.add("full");
-    say(next.k);
-    if (mixed) {
-      const [x, y] = center(bowl);
-      burst(x, y, [cur.c, c.c, next.c], 30, 14);
-      bowl.animate([{ rotate: "0deg" }, { rotate: "-8deg" }, { rotate: "8deg" }, { rotate: "0deg" }], { duration: 500 });
-    }
-    cur = next;
+    say(c.k);
+    if (cur && cur.k !== c.k) paint.animate([{ transform: "scale(.15)" }, { transform: "scale(1)" }], { duration: 400, easing: "cubic-bezier(.3,1.5,.5,1)" });
+    const [x, y] = center(bowl);
+    burst(x, y, c.c, 18, 14);
+    cur = c;
     clearTimeout(emptyT);
     emptyT = setTimeout(() => { paint.classList.remove("full"); cur = null; }, 4000);
     timers.push(emptyT);
   };
-  for (const k of ["red", "yellow", "blue"]) {
+  for (const k of ["red", "yellow", "green", "blue", "orange", "purple"]) {
     const c = color(k), pot = el("button", "pot");
     pot.style.setProperty("--c", c.c);
     pot.addEventListener("pointerdown", e => {
@@ -841,7 +1037,7 @@ function wipePaper() {
 
 // ---------- Recording ----------
 /** Records from the microphone until the speaker stops (or [stop] is called). */
-async function capture(onLevel) {
+async function capture(onLevel, most = 7000, quiet = 900) {
   const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
   const a = audio(); await a.resume();
   const src = a.createMediaStreamSource(stream), an = a.createAnalyser(); an.fftSize = 1024; src.connect(an);
@@ -859,7 +1055,7 @@ async function capture(onLevel) {
     const rms = Math.sqrt(s / buf.length), now = performance.now();
     onLevel && onLevel(rms);
     if (rms > .03) { spoke = true; loud = now; }
-    if ((spoke && now - loud > 900) || now - t0 > 7000 || (!spoke && now - t0 > 6000)) return stop();
+    if ((spoke && now - loud > quiet) || now - t0 > most || (!spoke && now - t0 > 6000)) return stop();
     requestAnimationFrame(watch);
   })();
   return { stop, done };
@@ -895,7 +1091,7 @@ function wav(x, sr) {
 /** Records [k]: the level shows in [level]; resolves to "ok", "silent" or an error message. */
 async function recordWord(k, level, onStart) {
   let rec;
-  try { rec = await capture(v => level.style.width = Math.min(100, v * 600) + "%"); }
+  try { rec = await capture(v => level.style.width = Math.min(100, v * 600) + "%", ...(k === "intro" ? [25000, 2000] : [])); }
   catch (e) { return e.name === "NotAllowedError" ? "The microphone isn't allowed for this page." : "Couldn't use the microphone: " + e.message; }
   onStart && onStart(rec.stop);
   const bytes = await cleanUp(await rec.done).catch(() => null);
@@ -910,7 +1106,7 @@ function markHtml(w) {
   if (w.group === "num") return `<div class="mark">${digit(w.n)}</div>`;
   if (w.group === "col") return `<div class="mark" style="background:${w.c}"></div>`;
   if (w.group === "shape") return `<div class="mark" style="padding:7px">${shapeSvg(w.k, "#6366f1")}</div>`;
-  if (w.group === "size") return `<div class="mark" style="font-size:${w.k === "big" ? 30 : 13}px">⚽</div>`;
+  if (w.group === "size") return `<div class="mark" style="font-size:${w.big ? 30 : 13}px">${w.e}</div>`;
   if (w.group === "let") return `<div class="mark ar-font" style="font-size:26px">${w.ch}</div>`;
   return `<div class="mark" style="background:#fef3c7">${w.mark}</div>`;
 }
@@ -922,17 +1118,18 @@ function renderParent() {
     if (g.note) box.append(el("p", "note", g.note));
     groups[g.g] = el("div", "rows");
     box.append(groups[g.g]);
+    if (g.g === "intro") box.append(...introSettings());
   }
   for (const w of WORDS) {
     if (!rowShown(w)) continue;
-    const has = recs.has(w.k);
+    const has = recs.has(w.k), phone = S.phoneVoice && !humanOnly(w);
     const row = el("div", "row", `${markHtml(w)}
       <div class="word"><div class="ar">${w.ar}</div>
-        <div class="state ${has ? "ok" : ""}">${has ? "Your voice ✓" : S.phoneVoice ? "Phone voice" : "Not recorded: pop sound only"}</div>
+        <div class="state ${has ? "ok" : ""}">${has ? "Your voice ✓" : phone ? "Phone voice" : w.k === "intro" ? "Not recorded: shown silently" : w.group === "dhikr" ? "Not recorded: soft note only" : "Not recorded: pop sound only"}</div>
         <div class="level" hidden><i></i></div></div>
       <div class="acts">
         <button class="icon rec" title="Record">●</button>
-        <button class="icon" title="Play" ${has || S.phoneVoice ? "" : "disabled"}>▶</button>
+        <button class="icon" title="Play" ${has || phone ? "" : "disabled"}>▶</button>
         <button class="icon" title="Delete" ${has ? "" : "disabled"}>🗑</button>
       </div>`);
     const [recB, playB, delB] = row.querySelectorAll("button");
@@ -956,6 +1153,48 @@ function renderParent() {
     groups[w.group].append(row);
   }
   renderSettings();
+  const cr = Object.entries(CREDITS);
+  if (cr.length) box.append(el("h2", "", "Photo credits"), el("div", "credits", "Photos from Wikimedia Commons, cropped to a square.<br>" + cr.map(([k, c]) =>
+    `${k[0].toUpperCase() + k.slice(1)}: <a href="${c.page}" target="_blank">${c.by}</a>, <a href="${c.licUrl}" target="_blank">${c.lic}</a>`).join("<br>")));
+}
+function introSettings() {
+  const on = seg("Greeting when the app opens", "intro", [[true, "On"], [false, "Off"]]);
+  on.style.marginTop = "8px";
+  const t = el("textarea", "ar-font"); t.id = "introEdit"; t.value = S.introText;
+  t.oninput = () => {
+    S.introText = t.value.replace(/[<>&]/g, ""); saveSettings();
+    const a = document.querySelector('.row[data-k="intro"] .ar'); if (a) a.textContent = S.introText;
+  };
+  const b = el("button", "btn", "▶ See the greeting"); b.style.marginTop = "8px";
+  b.onclick = () => { if (!busy) showIntro("parent"); };
+  return [on, t, b];
+}
+
+// ---------- Greeting ----------
+let introT = 0, introBack = "home";
+function showIntro(back) {
+  introBack = back;
+  const box = $("#introText"); box.innerHTML = "";
+  for (const line of S.introText.split("\n").filter(l => l.trim())) box.append(el("div", "", line));
+  $("#intro").classList.remove("wait"); show("intro");
+  if (back === "parent") playIntro();
+}
+function playIntro() {
+  $("#intro").classList.remove("wait");
+  [...$("#introText").children].forEach((d, i) => d.animate(
+    [{ opacity: 0, transform: "translateY(4vmin) scale(.9)" }, { opacity: 1, transform: "none" }], { duration: 900, delay: i * 700, easing: "ease-out", fill: "backwards" }));
+  const least = Math.max(3500, say("intro") * 1000 + 700);
+  clearTimeout(introT);
+  introT = setTimeout(endIntro, least);
+}
+function endIntro() { clearTimeout(introT); stopVoice(); if ($("#intro").classList.contains("on")) show(introBack); }
+/** On opening: plays by itself where sound is allowed before a touch, else waits for a tap on ▶. */
+async function openIntro() {
+  if (!recs.has("intro")) { if ($("#intro").classList.contains("on") && !introT) playIntro(); return; } // nothing to hear: no need for a tap
+  const a = audio();
+  await Promise.race([a.resume().catch(() => {}), new Promise(r => setTimeout(r, 500))]);
+  if (!$("#intro").classList.contains("on") || introT) return;
+  if (a.state === "running") playIntro(); else $("#intro").classList.add("wait");
 }
 const rowShown = w => !(w.group === "num" && w.n > Math.max(S.maxNum, S.maxCount)) && !(w.group === "let" && w.i >= S.maxLetter);
 
@@ -978,6 +1217,7 @@ function renderSettings() {
     seg("Digits", "digits", [["w", "1 2 3"], ["e", "١ ٢ ٣"]]),
     seg("Words not recorded", "phoneVoice", [[true, "Phone voice"], [false, "Silent"]]),
     seg("Pop sounds", "sounds", [[true, "On"], [false, "Off"]]),
+    seg("Gift music", "music", [[true, "On"], [false, "Off"]]),
     seg("Shake and tilt", "motion", [[true, "On"], [false, "Off"]]),
     seg("Surprise gifts", "surprises", [[true, "On"], [false, "Off"]]),
   );
@@ -995,7 +1235,7 @@ async function recordAll() {
     const w = todo[i];
     big.innerHTML = w.group === "num" ? digit(w.n) : w.group === "col" ? `<span style="color:${w.c}">●</span>`
       : w.group === "shape" ? `<div style="width:96px;height:96px;margin:auto">${shapeSvg(w.k, "#818cf8")}</div>`
-      : w.group === "size" ? `<span style="font-size:${w.k === "big" ? 96 : 36}px">⚽</span>`
+      : w.group === "size" ? `<span style="font-size:${w.big ? 96 : 36}px">${w.e}</span>`
       : w.group === "let" ? `<span class="ar-font">${w.ch}</span>` : w.mark;
     ar.textContent = w.ar;
     acts.innerHTML = ""; sayEl.textContent = `${i + 1} of ${todo.length}: say it after the beep`;
@@ -1017,6 +1257,75 @@ async function recordAll() {
     if (choice === "Stop recording") break;
   }
   stopVoice(); g.classList.remove("on"); busy = false; renderParent(); updateHint();
+}
+
+// ---------- Sharing the voices ----------
+// A voices file: "POPV1\n", the header's length (4 bytes), the header (JSON: the greeting's text, each word's key and size), then the WAVs.
+const MAGIC = "POPV1\n", MAX_VOICES = 60e6;
+async function packVoices() {
+  const [keys, vals] = await Promise.all([store("readonly", s => s.getAllKeys()), store("readonly", s => s.getAll())]);
+  const all = keys.map((k, i) => [k, vals[i]]).filter(([k]) => word(k));
+  const head = new TextEncoder().encode(JSON.stringify({ introText: S.introText, words: all.map(([k, b]) => [k, b.byteLength]) }));
+  const len = new DataView(new ArrayBuffer(4)); len.setUint32(0, head.length, true);
+  return new Blob([MAGIC, len.buffer, head, ...all.map(x => x[1])], { type: "application/octet-stream" });
+}
+/** The words in a voices file, each checked to be a sound that plays. Throws when it isn't a voices file. */
+async function unpackVoices(file) {
+  const bad = () => new Error("This isn't a voices file from this game, or it's damaged.");
+  if (file.size > MAX_VOICES || file.size < 10) throw bad();
+  const b = await file.arrayBuffer();
+  if (new TextDecoder().decode(b.slice(0, 6)) !== MAGIC) throw bad();
+  const n = new DataView(b).getUint32(6, true);
+  let head, at = 10 + n;
+  try { head = JSON.parse(new TextDecoder().decode(b.slice(10, at))); } catch { throw bad(); }
+  if (!head || !Array.isArray(head.words)) throw bad();
+  const words = new Map();
+  for (const x of head.words) {
+    if (!Array.isArray(x) || !Number.isInteger(x[1]) || x[1] < 44 || at + x[1] > b.byteLength) throw bad();
+    const bytes = b.slice(at, at + x[1]); at += x[1];
+    if (typeof x[0] !== "string" || !word(x[0])) continue; // a word of another version
+    try { words.set(x[0], { bytes, sound: await audio().decodeAudioData(bytes.slice(0)) }); } catch { throw bad(); }
+  }
+  if (!words.size) throw bad();
+  return { words, introText: typeof head.introText === "string" ? head.introText.replace(/[<>&]/g, "").slice(0, 1000) : "" };
+}
+async function exportVoices() {
+  if (busy) return;
+  if (!recs.size) { alert("There's nothing to export yet: record some words first."); return; }
+  if (!navigator.share) { alert("Update Llama Chat to share your voices."); return; }
+  try { await navigator.share({ files: [new File([await packVoices()], "pop-games-voices.popvoices", { type: "application/octet-stream" })] }); }
+  catch (e) { if (e.name !== "AbortError") alert("Couldn't share the voices: " + e.message); }
+}
+async function importVoices(file) {
+  if (busy) { alert("Finish recording first, then import the voices."); return; }
+  busy = true;
+  const g = $("#guide"), acts = $("#gActs");
+  try {
+    await recsReady;
+    const { words, introText } = await unpackVoices(file);
+    endIntro(); stopVoice();
+    const fresh = [...words.keys()].filter(k => !recs.has(k)), had = words.size - fresh.length;
+    $("#gBig").textContent = "🎙️"; $("#gAr").textContent = ""; $("#gLevel").style.width = "0"; acts.innerHTML = "";
+    $("#gSay").textContent = `This file has ${words.size} voices.` + (had ? ` You already recorded ${had} of these words.` : "");
+    g.classList.add("on");
+    const choice = await new Promise(ok => {
+      const add = (text, v, cls) => { const b = el("button", "btn " + (cls || ""), text); b.onclick = () => ok(v); acts.append(b); };
+      if (fresh.length) add(had ? `Keep mine, add ${fresh.length}` : `Add ${fresh.length} voices`, "fill", "primary");
+      if (had) add("Replace mine", "all");
+      add("Cancel", "");
+    });
+    if (!choice) return;
+    acts.innerHTML = "";
+    for (const k of choice === "all" ? words.keys() : fresh) {
+      const w = words.get(k);
+      await store("readwrite", s => s.put(w.bytes, k));
+      recs.set(k, w.sound);
+      if (k === "intro" && introText.trim()) { S.introText = introText; saveSettings(); } // what the voice says
+    }
+    $("#gBig").textContent = "✅"; $("#gSay").textContent = "The voices are ready.";
+    await new Promise(r => setTimeout(r, 1200));
+  } catch (e) { alert(e.message); }
+  finally { g.classList.remove("on"); busy = false; renderParent(); updateHint(); }
 }
 
 // ---------- Shake and tilt ----------
@@ -1063,6 +1372,8 @@ function onShake() {
       later(() => { const [x, y] = center(f.el); popSound(); burst(x, y, FESTIVE, 12, 14); f.el.remove(); }, i++ * 70);
     }
     later(() => { if (game === name) { g.spawn(); later(() => game === name && g.spawn(), 350); } }, i * 70 + 250);
+  } else if (name === "dhikr") {
+    stage.querySelectorAll(".plant").forEach(wiggle);
   } else if (name === "paint") {
     wipePaper();
   } else if (name === "count" || name === "sizes" || name === "puzzle") {
@@ -1090,7 +1401,7 @@ let surpriseT = 0;
 /** A gift comes now and then: the first after 15 to 30 s, then every 35 to 60 s. */
 function planSurprise(first) {
   clearTimeout(surpriseT);
-  if (!S.surprises) return;
+  if (!S.surprises || game === "dhikr") return; // no gifts or tunes over the adhkar
   surpriseT = setTimeout(() => { if (game) { surprise(); planSurprise(); } }, (first ? 15 + Math.random() * 15 : 35 + Math.random() * 25) * 1000);
 }
 function surprise() {
@@ -1125,7 +1436,7 @@ function openGift(x, y) {
   // Friends not found yet come first.
   const fresh = FRIENDS.filter(f => !STK[f.k]), f = pick(fresh.length ? fresh : FRIENDS);
   STK[f.k] = (STK[f.k] || 0) + 1; localStorage.setItem("popStickers", JSON.stringify(STK)); updateBook();
-  const r = el("div", "reveal", `<div class="rays"></div><div class="friend">${f.e}</div>`), fr = r.lastChild;
+  const r = el("div", "reveal", `<div class="rays"></div><div class="friend${PHOTOS[f.k] ? " real" : ""}">${friendPic(f)}</div>`), fr = r.lastChild;
   $("#play").append(r);
   r.animate([{ opacity: 0 }, { opacity: 1 }], 250);
   fr.animate([
@@ -1133,16 +1444,27 @@ function openGift(x, y) {
     { transform: "translate(0,0) scale(1.15) rotate(8deg)", offset: .7 }, { transform: "none" },
   ], { duration: 700, easing: "ease-out" });
   setTimeout(() => closing || confetti(), 300);
-  setTimeout(() => { if (!closing) { say(f.k); fr.animate(jump, { duration: 600, easing: "ease-out" }); } }, 1100);
-  let closing = false;
-  endReveal = () => { closing = true; endReveal = null; r.remove(); };
+  // First its name, then its tune; it dances and stays until the tune ends.
+  setTimeout(() => {
+    if (closing) return;
+    const d = say(f.k);
+    fr.animate(jump, { duration: 600, easing: "ease-out" });
+    closeT = setTimeout(close, d * 1000 + 3700);
+    afterVoice(d, () => {
+      const len = closing ? 0 : playTune(f.k);
+      if (!len) return;
+      clearTimeout(closeT); closeT = setTimeout(close, len * 1000 + 500);
+      fr.animate([{ rotate: "0deg" }, { rotate: "-9deg" }, { rotate: "0deg" }, { rotate: "9deg" }, { rotate: "0deg" }], { duration: 1000, iterations: Math.round(len) });
+    }, 250);
+  }, 1100);
+  let closing = false, closeT = 0;
+  endReveal = () => { closing = true; endReveal = null; clearTimeout(closeT); stopVoice(); r.remove(); };
   const close = () => {
-    if (closing) return; closing = true;
+    if (closing) return; closing = true; clearTimeout(closeT); stopVoice();
     fr.animate([{ transform: "none" }, { transform: "translateY(-120vh) rotate(25deg) scale(.5)" }], { duration: 500, easing: "ease-in", fill: "forwards" });
     r.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 500, fill: "forwards" }).onfinish = () => r.remove();
   };
   setTimeout(() => r.addEventListener("pointerdown", e => { e.stopPropagation(); close(); }), 1500);
-  setTimeout(close, 4800);
 }
 
 // Sticker book: every friend found, the others as shadows to find.
@@ -1153,12 +1475,12 @@ function updateBook() {
 function renderBook() {
   const g = $("#stGrid"); g.innerHTML = "";
   FRIENDS.forEach((f, i) => {
-    const n = STK[f.k] || 0, s = el("button", "sticker" + (n ? "" : " no"), `<span>${f.e}</span>${n > 1 ? `<b>×${n}</b>` : ""}`);
+    const n = STK[f.k] || 0, s = el("button", "sticker" + (PHOTOS[f.k] ? " real" : "") + (n ? "" : " no"), `<span>${friendPic(f)}</span>${n > 1 ? `<b>×${n}</b>` : ""}`);
     s.animate([{ transform: "scale(0)" }, { transform: "scale(1)" }], { duration: 300, delay: i * 50, easing: "cubic-bezier(.3,1.6,.5,1)", fill: "backwards" });
     s.addEventListener("pointerdown", e => {
       e.stopPropagation();
       if (!n) { wiggle(s); return; }
-      say(f.k); popSound();
+      afterVoice(say(f.k), () => playTune(f.k), 250); popSound();
       s.firstChild.animate(jump, { duration: 500, easing: "ease-out" });
       const [x, y] = center(s); burst(x, y, FESTIVE, 10, 10);
     });
@@ -1202,9 +1524,19 @@ $("#shapesTile").innerHTML = `${shapeSvg("star", "#facc15")}<small>${shapeSvg("c
 holdButton($("#gear"), 1500, () => { stopGame(); renderParent(); show("parent"); }, "Parents: hold, or tap 3 times");
 $("#closeParent").onclick = () => { stopVoice(); show("home"); };
 $("#recordAll").onclick = recordAll;
-document.addEventListener("contextmenu", e => e.preventDefault());
+$("#exportVoices").onclick = exportVoices;
+$("#importVoices").onclick = () => { if (!busy) $("#voicesFile").click(); };
+$("#voicesFile").onchange = e => { const f = e.target.files[0]; e.target.value = ""; if (f) importVoices(f); };
+document.addEventListener("contextmenu", e => { if (!e.target.closest("textarea")) e.preventDefault(); });
+$("#introPlay").addEventListener("click", playIntro);
+$("#introSkip").addEventListener("pointerdown", e => { e.stopPropagation(); ghost = true; endIntro(); });
 if (window.speechSynthesis) speechSynthesis.getVoices();
-loadRecs();
+const greet = S.intro && S.introText.trim();
+if (greet) showIntro("home");
+const recsReady = loadRecs().catch(e => console.warn(e));
+recsReady.then(() => greet && openIntro());
+// A voices file shared to the game from another app.
+window.llamachat?.onShare?.(({ files }) => { if (files && files[0]) importVoices(files[0]); });
 </script>
 </body>
 </html>
